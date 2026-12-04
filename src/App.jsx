@@ -2,14 +2,12 @@ import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   LayoutDashboard,
-  Users,
-  Briefcase,
+  UserPlus,
   Search,
   ShieldCheck,
   Clock,
   CheckCircle2,
   MapPin,
-  Plus,
   UserCheck,
   Wallet,
   RefreshCw,
@@ -21,7 +19,6 @@ import {
   Printer,
   X,
   Sparkles,
-  ArrowRight,
   Navigation,
   Cake,
   CheckSquare,
@@ -31,10 +28,11 @@ import {
   Menu,
   FileCheck2,
   Laptop,
-  PhoneCall,
-  Building2,
   ChevronRight,
   SlidersHorizontal,
+  ClipboardList,
+  Home,
+  Building2,
 } from 'lucide-react';
 import { ROLE_CONFIG, INITIAL_DATA } from './data/mockData';
 
@@ -45,54 +43,91 @@ const fadeUp = {
   transition: { duration: 0.2, ease: 'easeOut' },
 };
 
-const HRMS_MODULES = [
+// Admin / HR Navigation Modules
+const ADMIN_HRMS_MODULES = [
+  {
+    id: 'onboarding',
+    step: '01',
+    shortLabel: 'Onboarding & Directory',
+    sub: 'New Joiners, KYC & Staff',
+    icon: UserPlus,
+    accent: 'text-sky-600 bg-sky-50',
+  },
   {
     id: 'attendance',
-    step: '01',
-    shortLabel: 'Geo-Fence & Attendance',
-    sub: '100m HQ & Regularization',
+    step: '02',
+    shortLabel: 'Attendance & Geo-Fence',
+    sub: 'Daily Logs & 100m Zones',
     icon: Navigation,
     accent: 'text-blue-600 bg-blue-50',
   },
   {
-    id: 'visits',
+    id: 'timesheet',
+    step: '03',
+    shortLabel: 'Timesheets & Weekly Reports',
+    sub: 'Hours, WFO/WFH & Tasks',
+    icon: ClipboardList,
+    accent: 'text-emerald-600 bg-emerald-50',
+  },
+  {
+    id: 'ess',
+    step: '04',
+    shortLabel: 'Leaves & Expense Claims',
+    sub: 'Approvals & Client Visits',
+    icon: CalendarPlus,
+    accent: 'text-amber-600 bg-amber-50',
+  },
+  {
+    id: 'payroll',
+    step: '05',
+    shortLabel: 'Payroll, ID Studio & Exits',
+    sub: '6-Step Run, Payslips & Assets',
+    icon: Wallet,
+    accent: 'text-purple-600 bg-purple-50',
+  },
+];
+
+// Restricted Employee Self-Service (ESS) Navigation Modules
+const EMPLOYEE_ESS_MODULES = [
+  {
+    id: 'attendance',
+    step: '01',
+    shortLabel: 'My Attendance & Clock-In',
+    sub: 'WFO / WFH Daily Log',
+    icon: Clock,
+    accent: 'text-blue-600 bg-blue-50',
+  },
+  {
+    id: 'timesheet',
     step: '02',
-    shortLabel: 'Client Visits & Work Log',
-    sub: 'Field Check-In & Reports',
-    icon: MapPin,
+    shortLabel: 'Daily Timesheet & Weekly Report',
+    sub: 'Log Hours & Daily Tasks',
+    icon: ClipboardList,
     accent: 'text-emerald-600 bg-emerald-50',
   },
   {
     id: 'ess',
     step: '03',
-    shortLabel: 'Leaves & GL Claims',
-    sub: 'CL/PL & Travel Bills',
+    shortLabel: 'My Leaves, Visits & Claims',
+    sub: 'Apply CL/PL & Expenses',
     icon: CalendarPlus,
     accent: 'text-amber-600 bg-amber-50',
   },
   {
     id: 'payroll',
     step: '04',
-    shortLabel: '6-Step Payroll & Payslips',
-    sub: 'Batch Run & Salary PDF',
-    icon: Wallet,
-    accent: 'text-purple-600 bg-purple-50',
-  },
-  {
-    id: 'lifecycle',
-    step: '05',
-    shortLabel: 'Directory, ID & Exits',
-    sub: 'KYC, ID Card & Recovery',
+    shortLabel: 'My Payslips, Letters & ID',
+    sub: 'Salary PDF & Digital ID',
     icon: CreditCard,
-    accent: 'text-indigo-600 bg-indigo-50',
+    accent: 'text-purple-600 bg-purple-50',
   },
 ];
 
 export default function App() {
-  // Primary Navigation & Responsive Drawer State
+  // Navigation & RBAC Role State
   const [role, setRole] = useState('admin');
-  const [activeView, setActiveView] = useState('dashboard'); // 'dashboard' | 'hrms' | 'phase2'
-  const [hrmsTab, setHrmsTab] = useState('attendance'); // 'attendance' | 'visits' | 'ess' | 'payroll' | 'lifecycle'
+  const [activeView, setActiveView] = useState('dashboard'); // 'dashboard' | 'hrms'
+  const [hrmsTab, setHrmsTab] = useState('onboarding');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const searchInputRef = useRef(null);
@@ -105,43 +140,55 @@ export default function App() {
     emerald: { sidebar: 'bg-[#064e3b]', pill: 'from-emerald-600 to-teal-600' },
   };
 
-  // Core HRMS States
+  // Current Role Info
+  const currentUser = ROLE_CONFIG[role] || ROLE_CONFIG.admin;
+  const isEmployeeMode = !currentUser.isAdminOrHr;
+  const activeNavModules = isEmployeeMode ? EMPLOYEE_ESS_MODULES : ADMIN_HRMS_MODULES;
+
+  // Core Operational States
   const [punchedIn, setPunchedIn] = useState(true);
+  const [todayWorkMode, setTodayWorkMode] = useState('Work From Office (WFO)');
   const [onClientVisit, setOnClientVisit] = useState(false);
   const [clBalance, setClBalance] = useState(8);
   const [plBalance, setPlBalance] = useState(12);
   const [payrollRun, setPayrollRun] = useState(false);
   const [activeInsightIdx, setActiveInsightIdx] = useState(0);
 
-  // HRMS Collections
+  // HRMS Data Collections
   const [syncLogs, setSyncLogs] = useState(INITIAL_DATA.syncLogs || []);
   const [attendanceSnap, setAttendanceSnap] = useState(INITIAL_DATA.attendanceSnapshot);
+  const [attendanceLogs, setAttendanceLogs] = useState(INITIAL_DATA.attendanceLogs || []);
+  const [timesheetEntries, setTimesheetEntries] = useState(INITIAL_DATA.timesheetEntries || []);
+  const [onboardingList, setOnboardingList] = useState(INITIAL_DATA.onboardingCandidates || []);
   const [geoPolicies, setGeoPolicies] = useState(INITIAL_DATA.geoFencePolicies || []);
   const [regRequests, setRegRequests] = useState(INITIAL_DATA.regularizationRequests || []);
   const [clientVisits, setClientVisits] = useState(INITIAL_DATA.clientVisits || []);
   const [hrRequests, setHrRequests] = useState(INITIAL_DATA.hrRequests || []);
   const [payrollSteps, setPayrollSteps] = useState(INITIAL_DATA.payrollWizardSteps || []);
   const [payslips] = useState(INITIAL_DATA.payslips || []);
-  const [employees] = useState(INITIAL_DATA.employees || []);
+  const [employees, setEmployees] = useState(INITIAL_DATA.employees || []);
   const [hrLetters] = useState(INITIAL_DATA.hrLetters || []);
   const [exitChecklists, setExitChecklists] = useState(INITIAL_DATA.exitChecklists || []);
   const [complianceList, setComplianceList] = useState(INITIAL_DATA.complianceStatus || []);
   const [selectedIdEmp, setSelectedIdEmp] = useState((INITIAL_DATA.employees || [])[0]);
 
-  // Phase 2 Preview Collections (CRM & Accounts Sync)
-  const [deals] = useState(INITIAL_DATA.deals || []);
-  const [invoices] = useState(INITIAL_DATA.invoices || []);
-  const [expenses, setExpenses] = useState(INITIAL_DATA.expenses || []);
+  // Daily Timesheet Quick-Entry Form
+  const [tsForm, setTsForm] = useState({
+    date: '04 Dec 2026',
+    workMode: 'Work From Office (WFO)',
+    project: 'HRMS & Payroll Portal',
+    hours: '8.5',
+    tasks: '',
+  });
 
-  // Client Visit Form State
+  // Field Client Visit Form
   const [visitClient, setVisitClient] = useState('Novatech Solutions');
   const [visitProject, setVisitProject] = useState('Enterprise ERP & Web Portal');
-  const [visitPurpose, setVisitPurpose] = useState('Milestone 2 UI Demo & Requirement Sign-Off');
-  const [visitSummary, setVisitSummary] = useState('Client reviewed UI screens and approved Phase 1 delivery timeline.');
-  const [visitFollowup, setVisitFollowup] = useState('2026-12-10');
+  const [visitPurpose, setVisitPurpose] = useState('Client UI Walkthrough & Requirement Sign-Off');
+  const [visitSummary, setVisitSummary] = useState('Reviewed dashboard & timesheet workflows; client signed off.');
   const [visitExpense, setVisitExpense] = useState(650);
 
-  // Modals, Drawers & Notifications
+  // Modals & Drawers
   const [selectedEmployee, setSelectedEmployee] = useState(null);
   const [previewPayslip, setPreviewPayslip] = useState(null);
   const [previewLetter, setPreviewLetter] = useState(null);
@@ -149,6 +196,15 @@ export default function App() {
   const [toastMsg, setToastMsg] = useState('');
 
   // Modal Form States
+  const [newOnboard, setNewOnboard] = useState({
+    name: '',
+    role: '',
+    dept: 'Engineering',
+    manager: 'Vikram Deshmukh',
+    joiningDate: '12 Dec 2026',
+    workMode: 'Office Wi-Fi (Hybrid)',
+    assets: 'Dell Latitude 5440, Corporate Email & GitHub',
+  });
   const [newGeo, setNewGeo] = useState({
     locationName: 'TIBE Allianz — Mumbai Client Hub',
     city: 'BKC, Mumbai',
@@ -157,13 +213,12 @@ export default function App() {
     selfieRequired: true,
   });
   const [leaveForm, setLeaveForm] = useState({ type: 'CL', days: 1, reason: 'Personal family work' });
-  const [claimForm, setClaimForm] = useState({ category: 'TADA-01', desc: 'Client Visit Cab & Lunch - Andheri', amt: 850 });
+  const [claimForm, setClaimForm] = useState({ category: 'TADA-01', desc: 'Client Visit Cab - Andheri', amt: 850 });
 
-  const currentUser = ROLE_CONFIG[role] || ROLE_CONFIG.admin;
   const insightsList = INITIAL_DATA.aiInsights || [];
   const currentInsight = insightsList[activeInsightIdx % Math.max(1, insightsList.length)];
 
-  // Ctrl+K / Alt+K Search Shortcut
+  // Ctrl+K Search Shortcut
   useEffect(() => {
     const handleKeyDown = (e) => {
       if ((e.ctrlKey || e.metaKey || e.altKey) && e.key.toLowerCase() === 'k') {
@@ -185,55 +240,215 @@ export default function App() {
     setSyncLogs((prev) => [{ id: Date.now(), time, badge, color, text }, ...prev]);
   };
 
-  // Unified Navigation Helper
-  const openHrmsModule = (tabId) => {
+  // Switch Role Properly (Enforces Employee-Only View when 'employee' is selected)
+  const handleRoleSwitch = (newRole) => {
+    setRole(newRole);
+    setSelectedEmployee(null);
+    setActiveModal(null);
+    const targetConfig = ROLE_CONFIG[newRole] || ROLE_CONFIG.admin;
+    if (!targetConfig.isAdminOrHr) {
+      setActiveView('dashboard');
+      setHrmsTab('attendance');
+      setSelectedIdEmp(employees.find((e) => e.id === targetConfig.empId) || employees[0]);
+      triggerToast(`Switched to Employee Self-Service View (${targetConfig.name})`);
+    } else {
+      setActiveView('dashboard');
+      setHrmsTab('onboarding');
+      triggerToast(`Switched to ${targetConfig.title} Workspace`);
+    }
+  };
+
+  const openModule = (tabId) => {
     setActiveView('hrms');
     setHrmsTab(tabId);
     setMobileMenuOpen(false);
   };
 
-  const openTopView = (viewId) => {
-    setActiveView(viewId);
-    setMobileMenuOpen(false);
-  };
+  // Filtered Data for Employee Mode vs Admin/HR Mode
+  const visibleAttendanceLogs = useMemo(() => {
+    if (!isEmployeeMode) return attendanceLogs;
+    return attendanceLogs.filter((a) => a.empId === currentUser.empId);
+  }, [attendanceLogs, isEmployeeMode, currentUser.empId]);
 
-  // Derived Metrics
-  const presentTotal = attendanceSnap.presentWfo + attendanceSnap.presentWfh + attendanceSnap.onClientVisit;
-  const completedPayrollSteps = useMemo(() => payrollSteps.filter((s) => s.completed).length, [payrollSteps]);
-  const pendingHrCount = useMemo(
-    () => hrRequests.filter((r) => r.status === 'Pending Approval').length + regRequests.filter((r) => r.status === 'Pending').length,
-    [hrRequests, regRequests]
-  );
+  const visibleTimesheets = useMemo(() => {
+    if (!isEmployeeMode) return timesheetEntries;
+    return timesheetEntries.filter((t) => t.empId === currentUser.empId);
+  }, [timesheetEntries, isEmployeeMode, currentUser.empId]);
 
-  // Instant Search across Employees & HRMS Modules
+  const visibleRequests = useMemo(() => {
+    if (!isEmployeeMode) return hrRequests;
+    return hrRequests.filter((r) => r.empId === currentUser.empId || r.employee === currentUser.name);
+  }, [hrRequests, isEmployeeMode, currentUser]);
+
+  const visiblePayslips = useMemo(() => {
+    if (!isEmployeeMode) return payslips;
+    return payslips.filter((p) => p.empId === currentUser.empId);
+  }, [payslips, isEmployeeMode, currentUser.empId]);
+
+  // Weekly Report Summary Calculation
+  const weeklySummary = useMemo(() => {
+    const targetLogs = isEmployeeMode
+      ? timesheetEntries.filter((t) => t.empId === currentUser.empId)
+      : timesheetEntries;
+    const totalHours = targetLogs.reduce((sum, item) => sum + Number(item.hours || 0), 0);
+    const wfoCount = targetLogs.filter((t) => t.workMode.includes('WFO')).length;
+    const wfhCount = targetLogs.filter((t) => t.workMode.includes('WFH')).length;
+    return {
+      totalHours: totalHours.toFixed(1),
+      entriesCount: targetLogs.length,
+      wfoCount,
+      wfhCount,
+    };
+  }, [timesheetEntries, isEmployeeMode, currentUser.empId]);
+
+  // Instant Search
   const searchResults = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     if (!q) return [];
+    const modMatches = activeNavModules
+      .filter((m) => m.shortLabel.toLowerCase().includes(q) || m.sub.toLowerCase().includes(q))
+      .map((m) => ({
+        label: `${m.step}: ${m.shortLabel}`,
+        sub: m.sub,
+        action: () => {
+          openModule(m.id);
+          setSearchQuery('');
+        },
+      }));
+
+    if (isEmployeeMode) return modMatches;
+
     const empMatches = employees
-      .filter((e) => e.name.toLowerCase().includes(q) || e.role.toLowerCase().includes(q) || e.id.toLowerCase().includes(q) || e.dept.toLowerCase().includes(q))
+      .filter((e) => e.name.toLowerCase().includes(q) || e.role.toLowerCase().includes(q) || e.id.toLowerCase().includes(q))
       .map((e) => ({
         label: `${e.name} (${e.id})`,
-        sub: `${e.role} • ${e.workMode}`,
+        sub: `${e.role} • ${e.dept}`,
         action: () => {
           setSelectedEmployee(e);
           setSearchQuery('');
         },
       }));
-    const modMatches = HRMS_MODULES.filter((m) => m.shortLabel.toLowerCase().includes(q) || m.sub.toLowerCase().includes(q)).map((m) => ({
-      label: `HRMS ${m.step}: ${m.shortLabel}`,
-      sub: m.sub,
-      action: () => {
-        openHrmsModule(m.id);
-        setSearchQuery('');
-      },
-    }));
     return [...empMatches, ...modMatches].slice(0, 6);
-  }, [searchQuery, employees]);
+  }, [searchQuery, activeNavModules, isEmployeeMode, employees]);
 
-  // Handlers
-  const handleRoleSwitch = (newRole) => {
-    setRole(newRole);
-    triggerToast(`Switched RBAC workspace to ${(ROLE_CONFIG[newRole] || ROLE_CONFIG.admin).title}`);
+  // Clock-In / Clock-Out Toggle Handler
+  const handleToggleClock = () => {
+    const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    if (!punchedIn) {
+      setPunchedIn(true);
+      setAttendanceLogs((prev) => [
+        {
+          id: `ATT-${Date.now()}`,
+          date: '04 Dec 2026 (Just Now)',
+          empId: currentUser.empId,
+          employee: currentUser.name,
+          workMode: todayWorkMode,
+          clockIn: nowStr,
+          clockOut: 'Active Shift',
+          hours: '0h 05m',
+          status: todayWorkMode.includes('WFH') ? 'WFH Active' : 'Present',
+        },
+        ...prev,
+      ]);
+      triggerToast(`Clocked In (${todayWorkMode}) at ${nowStr}`);
+    } else {
+      setPunchedIn(false);
+      setAttendanceLogs((prev) =>
+        prev.map((log, idx) =>
+          idx === 0 && log.empId === currentUser.empId
+            ? { ...log, clockOut: nowStr, hours: '8h 45m', status: 'Completed' }
+            : log
+        )
+      );
+      triggerToast(`Clocked Out at ${nowStr} • Attendance saved!`);
+    }
+  };
+
+  // Daily Timesheet Submission Handler
+  const handleAddTimesheet = (e) => {
+    e.preventDefault();
+    if (!tsForm.tasks.trim()) {
+      triggerToast('Please enter the daily tasks you worked on.');
+      return;
+    }
+    const hrs = Number(tsForm.hours) || 8;
+    const newEntry = {
+      id: `TS-${Date.now()}`,
+      date: tsForm.date,
+      empId: currentUser.empId,
+      employee: currentUser.name,
+      workMode: tsForm.workMode,
+      project: tsForm.project,
+      hours: hrs,
+      tasks: tsForm.tasks.trim(),
+      status: 'Submitted',
+    };
+    setTimesheetEntries((prev) => [newEntry, ...prev]);
+    setTsForm((prev) => ({ ...prev, tasks: '' }));
+    pushLog(
+      'Timesheet → Weekly Report',
+      'bg-blue-100 text-blue-800',
+      `${currentUser.name} logged ${hrs} hrs (${tsForm.workMode}) on ${tsForm.project}.`
+    );
+    triggerToast(`Logged ${hrs} hrs to Daily Timesheet & Weekly Report!`);
+  };
+
+  // Onboarding Handlers
+  const handleCreateOnboarding = (e) => {
+    e.preventDefault();
+    const newCandidate = {
+      id: `ONB-0${onboardingList.length + 1}`,
+      name: newOnboard.name.trim() || 'Riya Kulkarni',
+      role: newOnboard.role.trim() || 'React Frontend Developer',
+      dept: newOnboard.dept,
+      manager: newOnboard.manager,
+      joiningDate: newOnboard.joiningDate,
+      workMode: newOnboard.workMode,
+      assets: newOnboard.assets,
+      steps: { kyc: true, nda: false, laptop: false, induction: false },
+    };
+    setOnboardingList((prev) => [newCandidate, ...prev]);
+    setNewOnboard({
+      name: '',
+      role: '',
+      dept: 'Engineering',
+      manager: 'Vikram Deshmukh',
+      joiningDate: '12 Dec 2026',
+      workMode: 'Office Wi-Fi (Hybrid)',
+      assets: 'Dell Latitude 5440, Corporate Email & GitHub',
+    });
+    setActiveModal(null);
+    pushLog('HR Onboarding', 'bg-sky-100 text-sky-800', `Started onboarding checklist for ${newCandidate.name} (${newCandidate.role}).`);
+    triggerToast(`Added ${newCandidate.name} to Onboarding tracker!`);
+  };
+
+  const toggleOnboardStep = (onbId, stepKey) => {
+    setOnboardingList((prev) =>
+      prev.map((item) => {
+        if (item.id !== onbId) return item;
+        const updatedSteps = { ...item.steps, [stepKey]: !item.steps[stepKey] };
+        const allDone = Object.values(updatedSteps).every(Boolean);
+        if (allDone && !employees.some((e) => e.name === item.name)) {
+          const newEmp = {
+            name: item.name,
+            id: `EMP-${108 + employees.length}`,
+            role: item.role,
+            dept: item.dept,
+            manager: item.manager,
+            workMode: item.workMode,
+            monthlySalary: 55000,
+            bloodGroup: 'B+',
+            emergencyContact: '+91 98200 11223',
+            kyc: 'Verified (PAN, Aadhaar, NDA)',
+            assets: item.assets,
+          };
+          setEmployees((ePrev) => [newEmp, ...ePrev]);
+          pushLog('Onboarding Complete', 'bg-emerald-100 text-emerald-800', `${item.name} completed all 4 onboarding steps & joined Directory (${newEmp.id}).`);
+          triggerToast(`${item.name} is now active in Employee Directory & ID Studio!`);
+        }
+        return { ...item, steps: updatedSteps };
+      })
+    );
   };
 
   const handleAddGeoPolicy = (e) => {
@@ -249,11 +464,9 @@ export default function App() {
       wfhWeeklyLimit: Number(newGeo.wfhWeeklyLimit) || 0,
       gracePeriodMin: 15,
       lateExemptionsPerMonth: 3,
-      status: 'Active',
     };
     setGeoPolicies((prev) => [policy, ...prev]);
     setActiveModal(null);
-    pushLog('Geo-Fence Policy', 'bg-blue-100 text-blue-800', `Configured ${policy.radiusMeters}m Geo-Fence rule for ${policy.locationName}.`);
     triggerToast('Geo-Fence attendance zone saved!');
   };
 
@@ -264,73 +477,44 @@ export default function App() {
       lateArrival: Math.max(0, prev.lateArrival - 1),
       presentWfo: prev.presentWfo + 1,
     }));
-    pushLog('Attendance Sync', 'bg-emerald-100 text-emerald-800', `Regularization ${regId} approved; payable attendance units updated.`);
     triggerToast('Attendance regularization approved!');
   };
 
   const handleClientVisitAction = () => {
     if (!onClientVisit) {
       setOnClientVisit(true);
-      setAttendanceSnap((prev) => ({
-        ...prev,
-        onClientVisit: prev.onClientVisit + 1,
-        presentWfo: Math.max(0, prev.presentWfo - 1),
-      }));
-      pushLog('Field Check-In', 'bg-amber-100 text-amber-800', `${currentUser.name} checked in at ${visitClient}. Status: On Client Visit.`);
       triggerToast(`Checked in at ${visitClient}!`);
     } else {
       setOnClientVisit(false);
-      setAttendanceSnap((prev) => ({
-        ...prev,
-        onClientVisit: Math.max(0, prev.onClientVisit - 1),
-        presentWfo: prev.presentWfo + 1,
-      }));
       const amt = Number(visitExpense) || 0;
-
       setClientVisits((prev) => [
         {
           id: Date.now(),
           date: '04 Dec 2026 (Just Now)',
-          mode: 'On Client Visit',
+          empId: currentUser.empId,
           employee: currentUser.name,
           client: visitClient,
           project: visitProject,
           summary: visitSummary || visitPurpose,
-          synced: amt > 0 ? `Daily Work Report + ₹${amt} Claim` : 'Daily Work Report Updated',
+          synced: amt > 0 ? `Work Report + ₹${amt} Claim` : 'Daily Work Report Updated',
         },
         ...prev,
       ]);
-
       if (amt > 0) {
         setHrRequests((prev) => [
           {
             id: Date.now() + 1,
             type: 'Travel Claim (TADA-01)',
+            empId: currentUser.empId,
             employee: currentUser.name,
-            detail: `Client Visit Travel — ${visitClient} (Next Follow-Up: ${visitFollowup})`,
+            detail: `Client Visit Travel — ${visitClient}`,
             amount: `₹${amt.toLocaleString('en-IN')}`,
-            status: 'Queued in Accounts',
-          },
-          ...prev,
-        ]);
-        setExpenses((prev) => [
-          {
-            id: Date.now() + 2,
-            category: 'HRMS Client Visit Claim (TADA-01)',
-            desc: `${currentUser.name} — Travel to ${visitClient}`,
-            amount: amt,
-            status: 'Pending Payout',
+            status: 'Pending Approval',
           },
           ...prev,
         ]);
       }
-
-      pushLog(
-        'Visit → Work Log & Claims',
-        'bg-emerald-100 text-emerald-800',
-        `Completed visit at ${visitClient}; Daily Work Report updated${amt > 0 ? ` & ₹${amt} travel claim added` : ''}.`
-      );
-      triggerToast('Client visit checked out & synced!');
+      triggerToast('Client visit logged & synced!');
     }
   };
 
@@ -344,16 +528,16 @@ export default function App() {
       {
         id: Date.now(),
         type: `${leaveForm.type} Leave`,
+        empId: currentUser.empId,
         employee: currentUser.name,
         detail: `${days} Day(s) — ${leaveForm.reason}`,
         amount: `${days} Day(s)`,
-        status: 'Approved',
+        status: isEmployeeMode ? 'Pending Approval' : 'Approved',
       },
       ...prev,
     ]);
     setActiveModal(null);
-    pushLog('Leave → Payroll Step 1', 'bg-blue-100 text-blue-800', `${days}d ${leaveForm.type} leave approved & synced with Payroll payable units.`);
-    triggerToast('Leave applied & balance updated!');
+    triggerToast(isEmployeeMode ? 'Leave request sent to HR Manager!' : 'Leave approved & balance updated!');
   };
 
   const handleSubmitClaim = (e) => {
@@ -363,26 +547,16 @@ export default function App() {
       {
         id: Date.now(),
         type: `Expense Claim (${claimForm.category})`,
+        empId: currentUser.empId,
         employee: currentUser.name,
         detail: `${claimForm.desc} (Receipt Attached)`,
         amount: `₹${amt.toLocaleString('en-IN')}`,
-        status: 'Queued in Accounts',
-      },
-      ...prev,
-    ]);
-    setExpenses((prev) => [
-      {
-        id: Date.now() + 1,
-        category: `HRMS Reimbursement (${claimForm.category})`,
-        desc: `${currentUser.name} — ${claimForm.desc}`,
-        amount: amt,
-        status: 'Pending Payout',
+        status: 'Pending Approval',
       },
       ...prev,
     ]);
     setActiveModal(null);
-    pushLog('Expense → Payroll Step 4', 'bg-purple-100 text-purple-800', `Reimbursement ₹${amt} (${claimForm.category}) queued for payout.`);
-    triggerToast('Expense claim submitted!');
+    triggerToast('Expense claim submitted for approval!');
   };
 
   const togglePayrollStep = (stepNum) => {
@@ -390,17 +564,13 @@ export default function App() {
   };
 
   const handleRunPayroll = () => {
-    if (completedPayrollSteps < 6) {
-      triggerToast('Verify all 6 Payroll checklist steps before running the batch.');
-      return;
-    }
-    if (payrollRun) {
-      triggerToast('December 2026 Payroll is already processed.');
+    const done = payrollSteps.filter((s) => s.completed).length;
+    if (done < 6) {
+      triggerToast('Please verify all 6 Payroll checklist steps first.');
       return;
     }
     setPayrollRun(true);
-    pushLog('Payroll Executed', 'bg-emerald-100 text-emerald-800', 'Dec 2026 Payroll (₹6,40,000 for 100 staff) processed; PDF Payslips unlocked.');
-    triggerToast('6-Step Payroll processed! Salary Slips are ready.');
+    triggerToast('December 2026 Payroll processed! PDF Payslips issued.');
   };
 
   const toggleExitTask = (exitId, taskIdx) => {
@@ -411,42 +581,45 @@ export default function App() {
         return { ...ex, tasks: updatedTasks };
       })
     );
-    triggerToast('Exit clearance task updated!');
+    triggerToast('Exit task updated!');
   };
 
-  // Reusable Sidebar Content (Rendered in Desktop Sidebar & Mobile Drawer)
+  const presentTotal = attendanceSnap.presentWfo + attendanceSnap.presentWfh + attendanceSnap.onClientVisit;
+  const completedPayrollSteps = payrollSteps.filter((s) => s.completed).length;
+
+  // Sidebar Content (Shared between Desktop & Mobile Drawer)
   const SidebarContent = () => (
     <div className="flex flex-col justify-between h-full">
       <div>
-        {/* Brand Logo */}
         <div className="h-16 px-5 flex items-center justify-between border-b border-white/10">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-400 via-blue-500 to-indigo-600 flex items-center justify-center font-extrabold text-white text-base shadow-lg shadow-blue-500/30">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-400 via-blue-500 to-indigo-600 flex items-center justify-center font-extrabold text-white text-base shadow-lg">
               TA
             </div>
             <div>
               <div className="font-bold text-white tracking-tight leading-tight">TIBE Allianz</div>
               <div className="text-[11px] text-sky-300 font-medium flex items-center gap-1">
-                <Sparkles className="w-3 h-3" /> PeopleOS HRMS Suite
+                <Sparkles className="w-3 h-3" /> {isEmployeeMode ? 'Employee Self-Service' : 'PeopleOS HRMS Admin'}
               </div>
             </div>
           </div>
           <button
             onClick={() => setMobileMenuOpen(false)}
             className="lg:hidden p-1.5 rounded-lg text-slate-300 hover:bg-white/10"
-            aria-label="Close Menu"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Navigation Sections */}
         <nav className="p-3 space-y-1 text-sm overflow-y-auto">
           <div className="px-3 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-            Overview
+            {isEmployeeMode ? 'My Workspace' : 'Overview'}
           </div>
           <button
-            onClick={() => openTopView('dashboard')}
+            onClick={() => {
+              setActiveView('dashboard');
+              setMobileMenuOpen(false);
+            }}
             className={`relative w-full flex items-center justify-between px-3 py-2.5 rounded-xl transition-colors ${
               activeView === 'dashboard' ? 'text-white font-semibold' : 'text-slate-300 hover:text-white hover:bg-white/5'
             }`}
@@ -456,26 +629,21 @@ export default function App() {
             )}
             <span className="relative z-10 flex items-center gap-3">
               <LayoutDashboard className="w-4 h-4 text-sky-300" />
-              <span>HR Executive Cockpit</span>
+              <span>{isEmployeeMode ? 'My ESS Home' : 'HR Executive Cockpit'}</span>
             </span>
           </button>
 
-          <div className="px-3 pt-4 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center justify-between">
-            <span>Core HRMS Modules</span>
-            {pendingHrCount > 0 && (
-              <span className="bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded-full text-[9px]">
-                {pendingHrCount} Pending
-              </span>
-            )}
+          <div className="px-3 pt-4 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            {isEmployeeMode ? 'Self-Service Modules' : 'HRMS Modules'}
           </div>
 
-          {HRMS_MODULES.map((mod) => {
+          {activeNavModules.map((mod) => {
             const Icon = mod.icon;
             const isSelected = activeView === 'hrms' && hrmsTab === mod.id;
             return (
               <button
                 key={mod.id}
-                onClick={() => openHrmsModule(mod.id)}
+                onClick={() => openModule(mod.id)}
                 className={`relative w-full flex items-center justify-between px-3 py-2.5 rounded-xl transition-colors ${
                   isSelected ? 'text-white font-semibold' : 'text-slate-300 hover:text-white hover:bg-white/5'
                 }`}
@@ -493,32 +661,10 @@ export default function App() {
               </button>
             );
           })}
-
-          {/* Phase 2 Preview Link */}
-          <div className="px-3 pt-4 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-            Upcoming Integration
-          </div>
-          <button
-            onClick={() => openTopView('phase2')}
-            className={`relative w-full flex items-center justify-between px-3 py-2.5 rounded-xl transition-colors ${
-              activeView === 'phase2' ? 'text-white font-semibold' : 'text-slate-400 hover:text-white hover:bg-white/5'
-            }`}
-          >
-            {activeView === 'phase2' && (
-              <div className={`absolute inset-0 bg-gradient-to-r ${themes[brandTheme].pill} rounded-xl shadow-md`} />
-            )}
-            <span className="relative z-10 flex items-center gap-2.5 truncate">
-              <Briefcase className="w-4 h-4 shrink-0 text-amber-300" />
-              <span className="truncate">CRM & Accounts Sync</span>
-            </span>
-            <span className="relative z-10 text-[9px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold">
-              Phase 2
-            </span>
-          </button>
         </nav>
       </div>
 
-      {/* Bottom Logged-In User Card */}
+      {/* Logged-In Persona Footer */}
       <div className="p-4 border-t border-white/10 bg-black/20">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-sky-500 to-blue-600 text-white font-bold flex items-center justify-center text-xs shadow shrink-0">
@@ -535,12 +681,12 @@ export default function App() {
 
   return (
     <div className="flex h-screen overflow-hidden bg-[#f1f5f9]">
-      {/* ==================== DESKTOP SIDEBAR ==================== */}
+      {/* Desktop Sidebar */}
       <aside className={`hidden lg:flex w-64 ${themes[brandTheme].sidebar} text-slate-200 flex-col shrink-0 z-30 shadow-xl transition-colors duration-300`}>
         <SidebarContent />
       </aside>
 
-      {/* ==================== MOBILE SLIDE-OUT SIDEBAR DRAWER ==================== */}
+      {/* Mobile Slide-Out Drawer */}
       <AnimatePresence>
         {mobileMenuOpen && (
           <>
@@ -564,16 +710,15 @@ export default function App() {
         )}
       </AnimatePresence>
 
-      {/* ==================== MAIN WORKSPACE ==================== */}
+      {/* Main Content Shell */}
       <div className="flex-1 flex flex-col overflow-hidden">
         {/* Top Control Header */}
         <header className="h-16 bg-white/95 backdrop-blur-sm border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-3 shrink-0 z-20">
-          {/* Mobile Hamburger + Search */}
           <div className="flex items-center gap-3 flex-1 max-w-md">
             <button
               onClick={() => setMobileMenuOpen(true)}
               className="lg:hidden p-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
-              aria-label="Open Navigation Menu"
+              aria-label="Open Menu"
             >
               <Menu className="w-5 h-5" />
             </button>
@@ -585,7 +730,7 @@ export default function App() {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search staff, ID, or HR policy (Ctrl+K)..."
+                placeholder={isEmployeeMode ? 'Jump to timesheet, leave, payslip (Ctrl+K)...' : 'Search employee, ID, or HR module (Ctrl+K)...'}
                 className="w-full pl-9 pr-3 py-1.5 text-xs sm:text-sm bg-slate-100/90 border border-slate-200 rounded-xl focus:outline-none focus:bg-white focus:border-blue-500 transition"
               />
               <AnimatePresence>
@@ -613,382 +758,426 @@ export default function App() {
           </div>
 
           {/* Right Header Controls */}
-          <div className="flex items-center gap-2.5">
-            {/* 3 Brand Theme Switcher Dots */}
-            <div
-              className="hidden md:flex items-center gap-1.5 bg-slate-100 px-2.5 py-1.5 rounded-xl border border-slate-200"
-              title="Switch Portal Theme"
-            >
-              <button
-                onClick={() => setBrandTheme('navy')}
-                className={`w-3.5 h-3.5 rounded-full bg-[#0b1736] transition hover:scale-110 ${
-                  brandTheme === 'navy' ? 'ring-2 ring-offset-1 ring-blue-600' : ''
-                }`}
-              />
-              <button
-                onClick={() => setBrandTheme('indigo')}
-                className={`w-3.5 h-3.5 rounded-full bg-indigo-700 transition hover:scale-110 ${
-                  brandTheme === 'indigo' ? 'ring-2 ring-offset-1 ring-indigo-600' : ''
-                }`}
-              />
-              <button
-                onClick={() => setBrandTheme('emerald')}
-                className={`w-3.5 h-3.5 rounded-full bg-emerald-700 transition hover:scale-110 ${
-                  brandTheme === 'emerald' ? 'ring-2 ring-offset-1 ring-emerald-600' : ''
-                }`}
-              />
+          <div className="flex items-center gap-2">
+            {/* Theme Switcher Dots */}
+            <div className="hidden xl:flex items-center gap-1.5 bg-slate-100 px-2.5 py-1.5 rounded-xl border border-slate-200" title="Switch Theme">
+              <button onClick={() => setBrandTheme('navy')} className={`w-3.5 h-3.5 rounded-full bg-[#0b1736] ${brandTheme === 'navy' ? 'ring-2 ring-offset-1 ring-blue-600' : ''}`} />
+              <button onClick={() => setBrandTheme('indigo')} className={`w-3.5 h-3.5 rounded-full bg-indigo-700 ${brandTheme === 'indigo' ? 'ring-2 ring-offset-1 ring-indigo-600' : ''}`} />
+              <button onClick={() => setBrandTheme('emerald')} className={`w-3.5 h-3.5 rounded-full bg-emerald-700 ${brandTheme === 'emerald' ? 'ring-2 ring-offset-1 ring-emerald-600' : ''}`} />
             </div>
 
-            {/* RBAC Role View Switcher */}
-            <div className="flex items-center gap-1.5 bg-blue-50 border border-blue-200 px-2.5 py-1.5 rounded-xl">
-              <ShieldCheck className="w-4 h-4 text-blue-700 shrink-0" />
-              <span className="text-xs font-semibold text-blue-900 hidden xl:inline">Role:</span>
+            {/* RBAC Role Switcher */}
+            <div className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border ${isEmployeeMode ? 'bg-emerald-50 border-emerald-200' : 'bg-blue-50 border-blue-200'}`}>
+              <ShieldCheck className={`w-4 h-4 shrink-0 ${isEmployeeMode ? 'text-emerald-700' : 'text-blue-700'}`} />
               <select
                 value={role}
                 onChange={(e) => handleRoleSwitch(e.target.value)}
-                className="text-xs font-bold text-blue-800 bg-transparent focus:outline-none cursor-pointer max-w-[125px] sm:max-w-none"
+                className={`text-xs font-bold bg-transparent focus:outline-none cursor-pointer ${isEmployeeMode ? 'text-emerald-900' : 'text-blue-900'}`}
               >
                 <option value="admin">Super Admin / CEO</option>
                 <option value="hr">HR Manager</option>
                 <option value="pm">Tech Lead / Manager</option>
                 <option value="finance">Payroll & Compliance</option>
-                <option value="employee">Employee / Developer</option>
+                <option value="employee">Employee (Sneha Iyer)</option>
               </select>
             </div>
 
-            {/* Daily Attendance Punch Button */}
+            {/* Work Mode Selector + Clock-In/Out */}
+            <select
+              value={todayWorkMode}
+              onChange={(e) => setTodayWorkMode(e.target.value)}
+              className="hidden md:block text-xs font-semibold bg-slate-100 border border-slate-200 rounded-xl px-2.5 py-1.5 text-slate-700"
+              title="Select Today's Work Mode"
+            >
+              <option value="Work From Office (WFO)">Mode: WFO</option>
+              <option value="Work From Home (WFH)">Mode: WFH</option>
+              <option value="Client Site Visit">Mode: Client Site</option>
+            </select>
+
             <button
-              onClick={() => {
-                setPunchedIn(!punchedIn);
-                triggerToast(!punchedIn ? 'Geo-Fence Web Clock-In recorded (09:32 AM).' : 'Web Clock-Out recorded (06:35 PM).');
-              }}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-white shadow-sm transition shrink-0 ${
+              onClick={handleToggleClock}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-white shadow-xs transition shrink-0 ${
                 punchedIn ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-slate-700 hover:bg-slate-800'
               }`}
             >
               <Clock className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">{punchedIn ? 'Clocked In (09:32 AM)' : 'Clocked Out'}</span>
+              <span className="hidden sm:inline">{punchedIn ? 'Clocked In' : 'Clock In'}</span>
             </button>
           </div>
         </header>
 
-        {/* Scrollable Content Canvas */}
+        {/* Scrollable Workspace Body */}
         <main className="flex-1 overflow-y-auto p-4 sm:p-6">
           <AnimatePresence mode="wait">
             {/* ===================================================================== */}
-            {/* 1. HR EXECUTIVE COCKPIT (KREDILY + KEKA INSPIRED)                     */}
+            {/* VIEW 1: DASHBOARD (SPLITS CLEANLY BETWEEN EMPLOYEE ESS & HR ADMIN)    */}
             {/* ===================================================================== */}
             {activeView === 'dashboard' && (
-              <motion.div key="dashboard" {...fadeUp} className="space-y-6">
-                {/* Welcome Bar */}
+              <motion.div key={`dash-${role}`} {...fadeUp} className="space-y-6">
+                {/* Role Banner */}
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div>
-                    <h1 className="text-xl font-extrabold text-slate-900">
-                      Good afternoon, {currentUser.name.split(' ')[0]}
-                    </h1>
-                    <p className="text-xs text-slate-500">
-                      Friday, 04 Dec 2026 • TIBE Allianz Pvt Ltd ({attendanceSnap.totalEmployees} Employees) • Shift: {attendanceSnap.officeHours}
+                    <div className="flex items-center gap-2">
+                      <h1 className="text-xl font-extrabold text-slate-900">
+                        Welcome, {currentUser.name}
+                      </h1>
+                      <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${isEmployeeMode ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800'}`}>
+                        {isEmployeeMode ? 'Employee Self-Service Portal' : 'HR & Management Console'}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Friday, 04 Dec 2026 • {currentUser.empId} • {currentUser.department} • Shift: {attendanceSnap.officeHours}
                     </p>
                   </div>
+
                   <div className="flex flex-wrap gap-2">
                     <button
-                      onClick={() => openHrmsModule('visits')}
-                      className="px-3.5 py-2 text-xs font-semibold bg-white border border-slate-200 rounded-xl hover:bg-slate-50 flex items-center gap-1.5 shadow-xs"
+                      onClick={() => openModule('timesheet')}
+                      className="px-3.5 py-2 text-xs font-semibold bg-blue-700 text-white rounded-xl hover:bg-blue-800 flex items-center gap-1.5 shadow-xs"
                     >
-                      <MapPin className="w-3.5 h-3.5 text-emerald-600" /> Field Visit Check-In
+                      <ClipboardList className="w-3.5 h-3.5" /> Log Daily Timesheet
                     </button>
                     <button
-                      onClick={() => openHrmsModule('payroll')}
-                      className="px-3.5 py-2 text-xs font-semibold bg-blue-700 text-white rounded-xl hover:bg-blue-800 flex items-center gap-1.5 shadow-sm"
+                      onClick={() => setActiveModal('applyLeave')}
+                      className="px-3.5 py-2 text-xs font-semibold bg-white border border-slate-200 rounded-xl hover:bg-slate-50 flex items-center gap-1.5 shadow-2xs"
                     >
-                      <PlayCircle className="w-3.5 h-3.5" /> Open 6-Step Payroll
+                      <CalendarPlus className="w-3.5 h-3.5 text-emerald-600" /> Apply Leave
                     </button>
                   </div>
                 </div>
 
-                {/* AI HR Insight Banner */}
-                {currentInsight && (
-                  <div className="bg-gradient-to-r from-[#0b1736] via-blue-900 to-indigo-900 text-white p-4 rounded-2xl shadow-md flex flex-wrap items-center justify-between gap-4">
-                    <div className="flex items-start gap-3">
-                      <div className="p-2 rounded-xl bg-sky-400/20 text-sky-300 shrink-0 mt-0.5">
-                        <Sparkles className="w-4 h-4" />
+                {/* ==================== EMPLOYEE-ONLY DASHBOARD ==================== */}
+                {isEmployeeMode ? (
+                  <div className="space-y-6">
+                    {/* 4 Personal Employee KPI Cards */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                      <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs">
+                        <div className="text-xs font-semibold text-slate-500 uppercase">Today's Attendance</div>
+                        <div className="mt-2 text-xl font-extrabold text-emerald-700">{punchedIn ? 'Checked In (09:32 AM)' : 'Checked Out'}</div>
+                        <p className="mt-1 text-xs text-slate-500">{todayWorkMode}</p>
                       </div>
-                      <div>
-                        <div className="text-[10px] font-bold uppercase tracking-wider text-sky-300">
-                          TIBE PeopleOS Insight • {currentInsight.title}
-                        </div>
-                        <p className="text-xs sm:text-sm font-medium text-slate-100 mt-0.5">{currentInsight.message}</p>
+                      <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs">
+                        <div className="text-xs font-semibold text-slate-500 uppercase">This Week's Hours</div>
+                        <div className="mt-2 text-2xl font-extrabold text-blue-700">{weeklySummary.totalHours} hrs</div>
+                        <p className="mt-1 text-xs text-slate-500">{weeklySummary.wfoCount} WFO day(s) • {weeklySummary.wfhCount} WFH day(s)</p>
+                      </div>
+                      <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs">
+                        <div className="text-xs font-semibold text-slate-500 uppercase">Available Leave Balance</div>
+                        <div className="mt-2 text-2xl font-extrabold text-slate-900">{clBalance + plBalance} Days</div>
+                        <p className="mt-1 text-xs text-slate-500">Casual: {clBalance}d • Privilege: {plBalance}d</p>
+                      </div>
+                      <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs">
+                        <div className="text-xs font-semibold text-slate-500 uppercase">Latest Net Payslip</div>
+                        <div className="mt-2 text-2xl font-extrabold text-purple-700">₹69,400</div>
+                        <button
+                          onClick={() => visiblePayslips[0] && setPreviewPayslip(visiblePayslips[0])}
+                          className="mt-1 text-xs font-semibold text-blue-700 hover:underline"
+                        >
+                          Download Dec 2026 PDF →
+                        </button>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2 ml-auto">
-                      <button
-                        onClick={() => openHrmsModule('attendance')}
-                        className="px-3 py-1.5 bg-white text-blue-950 rounded-xl text-xs font-bold hover:bg-sky-50 transition"
-                      >
-                        Inspect HRMS →
-                      </button>
-                      <button
-                        onClick={() => setActiveInsightIdx((i) => i + 1)}
-                        className="px-2.5 py-1.5 bg-white/10 hover:bg-white/20 rounded-xl text-xs font-semibold text-slate-200"
-                      >
-                        Next Tip
-                      </button>
+
+                    {/* Quick Employee Self-Service Cards */}
+                    <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs space-y-3">
+                      <h2 className="text-sm font-bold text-slate-900">Employee Self-Service Quick Actions</h2>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        {EMPLOYEE_ESS_MODULES.map((mod) => {
+                          const Icon = mod.icon;
+                          return (
+                            <button
+                              key={mod.id}
+                              onClick={() => openModule(mod.id)}
+                              className="p-4 rounded-xl border border-slate-200 hover:border-blue-400 bg-slate-50/70 hover:bg-white transition text-left space-y-2"
+                            >
+                              <span className={`w-9 h-9 rounded-xl flex items-center justify-center ${mod.accent}`}>
+                                <Icon className="w-4 h-4" />
+                              </span>
+                              <div>
+                                <div className="text-xs font-bold text-slate-900">{mod.shortLabel}</div>
+                                <div className="text-[11px] text-slate-500">{mod.sub}</div>
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Employee's Recent Timesheet Entries */}
+                    <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs">
+                      <div className="flex items-center justify-between mb-3">
+                        <h2 className="text-sm font-bold text-slate-900">My Recent Daily Timesheets & Weekly Progress</h2>
+                        <button onClick={() => openModule('timesheet')} className="text-xs font-semibold text-blue-700 hover:underline">
+                          Add Today's Tasks →
+                        </button>
+                      </div>
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left text-xs">
+                          <thead>
+                            <tr className="bg-slate-100 text-slate-600 border-b">
+                              <th className="p-2.5">Date</th>
+                              <th className="p-2.5">Work Mode</th>
+                              <th className="p-2.5">Project</th>
+                              <th className="p-2.5">Hours</th>
+                              <th className="p-2.5">Tasks Completed</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100">
+                            {visibleTimesheets.map((ts) => (
+                              <tr key={ts.id}>
+                                <td className="p-2.5 font-bold">{ts.date}</td>
+                                <td className="p-2.5">
+                                  <span className={`px-2 py-0.5 rounded-full font-semibold ${ts.workMode.includes('WFH') ? 'bg-purple-100 text-purple-800' : 'bg-blue-50 text-blue-700'}`}>
+                                    {ts.workMode}
+                                  </span>
+                                </td>
+                                <td className="p-2.5 font-semibold">{ts.project}</td>
+                                <td className="p-2.5 font-extrabold text-emerald-700">{ts.hours} hrs</td>
+                                <td className="p-2.5 text-slate-600">{ts.tasks}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  /* ==================== ADMIN / HR EXECUTIVE DASHBOARD ==================== */
+                  <div className="space-y-6">
+                    {currentInsight && (
+                      <div className="bg-gradient-to-r from-[#0b1736] via-blue-900 to-indigo-900 text-white p-4 rounded-2xl shadow-md flex flex-wrap items-center justify-between gap-4">
+                        <div className="flex items-start gap-3">
+                          <div className="p-2 rounded-xl bg-sky-400/20 text-sky-300 shrink-0 mt-0.5">
+                            <Sparkles className="w-4 h-4" />
+                          </div>
+                          <div>
+                            <div className="text-[10px] font-bold uppercase tracking-wider text-sky-300">
+                              TIBE PeopleOS Insight • {currentInsight.title}
+                            </div>
+                            <p className="text-xs sm:text-sm font-medium text-slate-100 mt-0.5">{currentInsight.message}</p>
+                          </div>
+                        </div>
+                        <button
+                          onClick={() => setActiveInsightIdx((i) => i + 1)}
+                          className="px-3 py-1.5 bg-white/10 hover:bg-white/20 rounded-xl text-xs font-semibold text-slate-200 ml-auto"
+                        >
+                          Next Insight
+                        </button>
+                      </div>
+                    )}
+
+                    {/* 4 HR Admin KPI Cards */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                      <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-semibold text-slate-500 uppercase">Active Workforce</span>
+                          <span className="p-2 rounded-xl bg-emerald-50 text-emerald-600"><UserCheck className="w-4 h-4" /></span>
+                        </div>
+                        <div className="mt-3 flex items-baseline gap-2">
+                          <span className="text-2xl font-extrabold text-slate-900">{presentTotal} / {attendanceSnap.totalEmployees}</span>
+                          <span className="text-xs font-semibold text-emerald-600">94% Present</span>
+                        </div>
+                        <p className="mt-1 text-xs text-slate-500">{attendanceSnap.presentWfo} WFO • {attendanceSnap.presentWfh} WFH • {attendanceSnap.onClientVisit} Client Visit</p>
+                      </div>
+
+                      <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-semibold text-slate-500 uppercase">New Joiner Onboarding</span>
+                          <span className="p-2 rounded-xl bg-sky-50 text-sky-600"><UserPlus className="w-4 h-4" /></span>
+                        </div>
+                        <div className="mt-3 flex items-baseline gap-2">
+                          <span className="text-2xl font-extrabold text-slate-900">{onboardingList.length} Active</span>
+                          <span className="text-xs font-semibold text-sky-600">KYC & Laptop Kits</span>
+                        </div>
+                        <p className="mt-1 text-xs text-slate-500">Auto-syncs to Staff Directory on completion</p>
+                      </div>
+
+                      <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-semibold text-slate-500 uppercase">Weekly Timesheets</span>
+                          <span className="p-2 rounded-xl bg-blue-50 text-blue-600"><ClipboardList className="w-4 h-4" /></span>
+                        </div>
+                        <div className="mt-3 flex items-baseline gap-2">
+                          <span className="text-2xl font-extrabold text-slate-900">{weeklySummary.totalHours} hrs</span>
+                          <span className="text-xs font-semibold text-blue-600">{weeklySummary.entriesCount} Logs</span>
+                        </div>
+                        <p className="mt-1 text-xs text-slate-500">WFO & WFH daily task logs compiled</p>
+                      </div>
+
+                      <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-semibold text-slate-500 uppercase">Dec 2026 Payroll</span>
+                          <span className="p-2 rounded-xl bg-purple-50 text-purple-600"><Wallet className="w-4 h-4" /></span>
+                        </div>
+                        <div className="mt-3 flex items-baseline gap-2">
+                          <span className="text-2xl font-extrabold text-slate-900">₹6,40,000</span>
+                          <span className="text-xs font-semibold text-purple-600">{completedPayrollSteps}/6 Steps</span>
+                        </div>
+                        <p className="mt-1 text-xs text-slate-500">{payrollRun ? 'Processed & Payslips Ready' : 'Ready for batch execution'}</p>
+                      </div>
+                    </div>
+
+                    {/* Guided 5-Module HR Launcher */}
+                    <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs space-y-3">
+                      <div className="flex items-center justify-between">
+                        <h2 className="text-sm font-bold text-slate-900">Complete HRMS Workflow Modules</h2>
+                        <button
+                          onClick={() => setActiveModal('newOnboard')}
+                          className="px-3 py-1.5 bg-blue-700 text-white rounded-xl text-xs font-semibold hover:bg-blue-800 flex items-center gap-1"
+                        >
+                          <UserPlus className="w-3.5 h-3.5" /> + Onboard New Joiner
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                        {ADMIN_HRMS_MODULES.map((mod) => {
+                          const Icon = mod.icon;
+                          return (
+                            <button
+                              key={mod.id}
+                              onClick={() => openModule(mod.id)}
+                              className="p-3.5 rounded-xl border border-slate-200 hover:border-blue-400 bg-slate-50/70 hover:bg-white transition text-left flex flex-col justify-between gap-2 group"
+                            >
+                              <div className="flex items-center justify-between">
+                                <span className={`w-8 h-8 rounded-lg flex items-center justify-center ${mod.accent}`}>
+                                  <Icon className="w-4 h-4" />
+                                </span>
+                                <span className="text-[10px] font-mono font-bold text-slate-400 group-hover:text-blue-600">
+                                  {mod.step}
+                                </span>
+                              </div>
+                              <div>
+                                <div className="text-xs font-bold text-slate-900 group-hover:text-blue-700">{mod.shortLabel}</div>
+                                <div className="text-[11px] text-slate-500">{mod.sub}</div>
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Compliance + Activity Feed + Celebrations */}
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                      <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs space-y-3">
+                        <h2 className="text-sm font-bold text-slate-900">Indian Statutory Compliance</h2>
+                        <div className="space-y-2.5 text-xs">
+                          {complianceList.map((c) => (
+                            <div key={c.code} className="p-3 rounded-xl border border-slate-200 bg-slate-50/60 flex items-center justify-between gap-2">
+                              <div>
+                                <div className="font-bold text-slate-900">{c.name}</div>
+                                <div className="text-slate-500">Due: {c.dueDate} • {c.amount}</div>
+                              </div>
+                              <button
+                                onClick={() => {
+                                  setComplianceList((prev) => prev.map((x) => (x.code === c.code ? { ...x, status: 'Compliant' } : x)));
+                                  triggerToast(`${c.code} marked Compliant!`);
+                                }}
+                                className={`px-2.5 py-1 rounded-full text-[10px] font-bold shrink-0 ${
+                                  c.status === 'Compliant' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                                }`}
+                              >
+                                {c.status}
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs flex flex-col">
+                        <div className="flex items-center justify-between mb-3">
+                          <h2 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                            <RefreshCw className="w-4 h-4 text-blue-600" /> Live HRMS Activity Feed
+                          </h2>
+                        </div>
+                        <div className="space-y-2.5 overflow-y-auto max-h-60 pr-1 text-xs">
+                          {syncLogs.map((log) => (
+                            <div key={log.id} className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70 space-y-1">
+                              <div className="flex justify-between items-center">
+                                <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${log.color}`}>{log.badge}</span>
+                                <span className="text-[10px] text-slate-400">{log.time}</span>
+                              </div>
+                              <p className="text-slate-700 leading-snug">{log.text}</p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs space-y-3">
+                        <h2 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                          <Cake className="w-4 h-4 text-pink-500" /> Upcoming Milestones
+                        </h2>
+                        <div className="space-y-2.5 text-xs">
+                          {(INITIAL_DATA.upcomingCelebrations || []).map((cel, idx) => (
+                            <div key={idx} className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                              <div className="flex items-center gap-2.5">
+                                <div className="w-8 h-8 rounded-full bg-indigo-100 text-indigo-800 font-bold flex items-center justify-center text-[11px]">
+                                  {cel.initials}
+                                </div>
+                                <div>
+                                  <div className="font-bold text-slate-900">{cel.name}</div>
+                                  <div className="text-[11px] text-slate-500">{cel.event} • {cel.date}</div>
+                                </div>
+                              </div>
+                              <button
+                                onClick={() => triggerToast(`Sent wishes to ${cel.name}!`)}
+                                className="px-2.5 py-1 bg-blue-50 text-blue-700 rounded-lg font-semibold hover:bg-blue-100"
+                              >
+                                Wish
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
                     </div>
                   </div>
                 )}
-
-                {/* 4 Core HR KPI Cards */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                  <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold text-slate-500 uppercase">Today's Workforce</span>
-                      <span className="p-2 rounded-xl bg-emerald-50 text-emerald-600"><UserCheck className="w-4 h-4" /></span>
-                    </div>
-                    <div className="mt-3 flex items-baseline gap-2">
-                      <span className="text-2xl font-extrabold text-slate-900">{presentTotal} / {attendanceSnap.totalEmployees}</span>
-                      <span className="text-xs font-semibold text-emerald-600">94% Active</span>
-                    </div>
-                    <p className="mt-1 text-xs text-slate-500">
-                      {attendanceSnap.presentWfo} WFO • {attendanceSnap.presentWfh} WFH • {attendanceSnap.onClientVisit} Client Visit
-                    </p>
-                  </div>
-
-                  <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold text-slate-500 uppercase">Geo-Fence & Shifts</span>
-                      <span className="p-2 rounded-xl bg-blue-50 text-blue-600"><Navigation className="w-4 h-4" /></span>
-                    </div>
-                    <div className="mt-3 flex items-baseline gap-2">
-                      <span className="text-2xl font-extrabold text-slate-900">{geoPolicies.length} Zones</span>
-                      <span className="text-xs font-semibold text-blue-600">100m HQ Active</span>
-                    </div>
-                    <p className="mt-1 text-xs text-slate-500">
-                      {regRequests.filter((r) => r.status === 'Pending').length} regularization requests pending
-                    </p>
-                  </div>
-
-                  <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold text-slate-500 uppercase">Dec 2026 Payroll</span>
-                      <span className="p-2 rounded-xl bg-purple-50 text-purple-600"><Wallet className="w-4 h-4" /></span>
-                    </div>
-                    <div className="mt-3 flex items-baseline gap-2">
-                      <span className="text-2xl font-extrabold text-slate-900">₹6,40,000</span>
-                      <span className="text-xs font-semibold text-purple-600">{completedPayrollSteps}/6 Steps</span>
-                    </div>
-                    <p className="mt-1 text-xs text-slate-500">
-                      {payrollRun ? 'Processed & Payslips Issued' : 'Ready for 6-Step Verification'}
-                    </p>
-                  </div>
-
-                  <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold text-slate-500 uppercase">Leave & Expense Queue</span>
-                      <span className="p-2 rounded-xl bg-amber-50 text-amber-600"><Receipt className="w-4 h-4" /></span>
-                    </div>
-                    <div className="mt-3 flex items-baseline gap-2">
-                      <span className="text-2xl font-extrabold text-slate-900">{hrRequests.length} Items</span>
-                      <span className="text-xs font-semibold text-amber-600">CL: {clBalance}d • PL: {plBalance}d</span>
-                    </div>
-                    <p className="mt-1 text-xs text-slate-500">GL-coded claims synced to Payroll</p>
-                  </div>
-                </div>
-
-                {/* Live Attendance Snapshot + 5-Step HRMS Workflow Launcher */}
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                  {/* Live Attendance Snapshot */}
-                  <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs space-y-4">
-                    <div className="flex items-center justify-between">
-                      <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                        Live Attendance Snapshot
-                        <span className="text-[10px] font-bold bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full">Live</span>
-                      </h2>
-                      <button onClick={() => openHrmsModule('attendance')} className="text-xs font-semibold text-blue-700 hover:underline">
-                        Configure →
-                      </button>
-                    </div>
-                    <div className="grid grid-cols-2 gap-3 text-xs">
-                      <div className="p-3 rounded-xl bg-emerald-50/70 border border-emerald-100">
-                        <div className="text-slate-500">On Time (WFO/WFH)</div>
-                        <div className="text-lg font-extrabold text-emerald-700 mt-0.5">
-                          {attendanceSnap.presentWfo + attendanceSnap.presentWfh}
-                        </div>
-                      </div>
-                      <div className="p-3 rounded-xl bg-blue-50/70 border border-blue-100">
-                        <div className="text-slate-500">On Client Visit</div>
-                        <div className="text-lg font-extrabold text-blue-700 mt-0.5">{attendanceSnap.onClientVisit}</div>
-                      </div>
-                      <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-100">
-                        <div className="text-slate-500">Late Arrival</div>
-                        <div className="text-lg font-extrabold text-amber-700 mt-0.5">{attendanceSnap.lateArrival}</div>
-                      </div>
-                      <div className="p-3 rounded-xl bg-rose-50/70 border border-rose-100">
-                        <div className="text-slate-500">On Leave / Absent</div>
-                        <div className="text-lg font-extrabold text-rose-700 mt-0.5">
-                          {attendanceSnap.onLeave} / {attendanceSnap.absent}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Guided 5-Module HRMS Launcher */}
-                  <div className="lg:col-span-2 bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs space-y-3">
-                    <div className="flex items-center justify-between">
-                      <h2 className="text-sm font-bold text-slate-900">Guided HRMS Workflow Launcher</h2>
-                      <span className="text-[11px] text-slate-400">Select any stage to open</span>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                      {HRMS_MODULES.map((mod) => {
-                        const Icon = mod.icon;
-                        return (
-                          <button
-                            key={mod.id}
-                            onClick={() => openHrmsModule(mod.id)}
-                            className="p-3.5 rounded-xl border border-slate-200/90 hover:border-blue-400 bg-slate-50/60 hover:bg-white transition text-left flex flex-col justify-between gap-2 group shadow-2xs"
-                          >
-                            <div className="flex items-center justify-between">
-                              <span className={`w-8 h-8 rounded-lg flex items-center justify-center ${mod.accent}`}>
-                                <Icon className="w-4 h-4" />
-                              </span>
-                              <span className="text-[10px] font-mono font-bold text-slate-400 group-hover:text-blue-600">
-                                STEP {mod.step}
-                              </span>
-                            </div>
-                            <div>
-                              <div className="text-xs font-bold text-slate-900 group-hover:text-blue-700">{mod.shortLabel}</div>
-                              <div className="text-[11px] text-slate-500">{mod.sub}</div>
-                            </div>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Statutory Compliance Scorecard + Activity Feed + Celebrations */}
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                  {/* Statutory Compliance Status */}
-                  <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs space-y-3">
-                    <div className="flex items-center justify-between">
-                      <h2 className="text-sm font-bold text-slate-900">Indian Statutory Compliance</h2>
-                      <span className="text-[10px] font-bold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full">PF • ESIC • PT • TDS</span>
-                    </div>
-                    <div className="space-y-2.5 text-xs">
-                      {complianceList.map((c) => (
-                        <div key={c.code} className="p-3 rounded-xl border border-slate-200/80 bg-slate-50/60 flex items-center justify-between gap-2">
-                          <div>
-                            <div className="font-bold text-slate-900">{c.name}</div>
-                            <div className="text-slate-500">Due: {c.dueDate} • {c.amount}</div>
-                          </div>
-                          <button
-                            onClick={() => {
-                              setComplianceList((prev) => prev.map((x) => (x.code === c.code ? { ...x, status: 'Compliant' } : x)));
-                              triggerToast(`${c.code} verified & marked Compliant!`);
-                            }}
-                            className={`px-2.5 py-1 rounded-full text-[10px] font-bold shrink-0 ${
-                              c.status === 'Compliant'
-                                ? 'bg-emerald-100 text-emerald-800'
-                                : 'bg-amber-100 text-amber-800 hover:bg-amber-200'
-                            }`}
-                          >
-                            {c.status}
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Live HRMS Audit & Sync Feed */}
-                  <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs flex flex-col">
-                    <div className="flex items-center justify-between mb-3">
-                      <h2 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
-                        <RefreshCw className="w-4 h-4 text-blue-600" /> Live HR Workflow Activity
-                      </h2>
-                      <span className="text-[10px] font-semibold bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full">Real-Time</span>
-                    </div>
-                    <div className="space-y-2.5 overflow-y-auto max-h-60 pr-1 text-xs">
-                      {syncLogs.map((log) => (
-                        <div key={log.id} className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70 space-y-1">
-                          <div className="flex justify-between items-center">
-                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${log.color}`}>{log.badge}</span>
-                            <span className="text-[10px] text-slate-400">{log.time}</span>
-                          </div>
-                          <p className="text-slate-700 leading-snug">{log.text}</p>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Birthdays & Work Anniversaries */}
-                  <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs space-y-3">
-                    <h2 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
-                      <Cake className="w-4 h-4 text-pink-500" /> Birthdays & Anniversaries
-                    </h2>
-                    <div className="space-y-2.5 text-xs">
-                      {(INITIAL_DATA.upcomingCelebrations || []).map((cel, idx) => (
-                        <div key={idx} className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                          <div className="flex items-center gap-2.5">
-                            <div className="w-8 h-8 rounded-full bg-indigo-100 text-indigo-800 font-bold flex items-center justify-center text-[11px]">
-                              {cel.initials}
-                            </div>
-                            <div>
-                              <div className="font-bold text-slate-900">{cel.name}</div>
-                              <div className="text-[11px] text-slate-500">{cel.event} • {cel.date}</div>
-                            </div>
-                          </div>
-                          <button
-                            onClick={() => triggerToast(`Sent warm wishes to ${cel.name}!`)}
-                            className="px-2.5 py-1 bg-blue-50 text-blue-700 rounded-lg font-semibold hover:bg-blue-100"
-                          >
-                            Wish
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
               </motion.div>
             )}
 
             {/* ===================================================================== */}
-            {/* 2. DEDICATED HRMS WORKSPACE (STYLED PILL WORKFLOW BAR + 5 MODULES)    */}
+            {/* VIEW 2: HRMS WORKSPACE (PILL WORKFLOW BAR + ALL MODULES)              */}
             {/* ===================================================================== */}
             {activeView === 'hrms' && (
-              <motion.div key="hrms" {...fadeUp} className="space-y-6">
-                {/* HRMS Header & Quick Action Buttons */}
+              <motion.div key={`hrms-${role}`} {...fadeUp} className="space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div>
-                    <h1 className="text-xl font-extrabold text-slate-900">Human Resource Management System (HRMS)</h1>
+                    <h1 className="text-xl font-extrabold text-slate-900">
+                      {isEmployeeMode ? 'Employee Self-Service (ESS) Workspace' : 'TIBE Allianz HRMS Management'}
+                    </h1>
                     <p className="text-xs text-slate-500">
-                      End-to-end attendance geo-fencing, field client visits, leave/expense approvals, 6-step payroll & employee lifecycle
+                      {isEmployeeMode
+                        ? `Logged in as ${currentUser.name} (${currentUser.empId}) • Personal attendance, daily timesheet, leaves & payslips`
+                        : 'Onboarding, attendance geo-fencing, employee timesheets, leave approvals & 6-step payroll'}
                     </p>
                   </div>
+
                   <div className="flex flex-wrap gap-2">
-                    <button
-                      onClick={() => setActiveModal('newGeo')}
-                      className="px-3 py-2 text-xs font-semibold bg-white border border-slate-300 text-slate-700 rounded-xl hover:bg-slate-50 flex items-center gap-1.5 shadow-2xs"
-                    >
-                      <Navigation className="w-3.5 h-3.5 text-blue-600" /> + Geo-Fence Zone
-                    </button>
+                    {!isEmployeeMode && (
+                      <button
+                        onClick={() => setActiveModal('newOnboard')}
+                        className="px-3 py-2 text-xs font-semibold bg-blue-700 text-white rounded-xl hover:bg-blue-800 flex items-center gap-1.5 shadow-xs"
+                      >
+                        <UserPlus className="w-3.5 h-3.5" /> + Onboard Employee
+                      </button>
+                    )}
                     <button
                       onClick={() => setActiveModal('applyLeave')}
-                      className="px-3 py-2 text-xs font-semibold bg-white border border-slate-300 text-slate-700 rounded-xl hover:bg-slate-50 flex items-center gap-1.5 shadow-2xs"
+                      className="px-3 py-2 text-xs font-semibold bg-white border border-slate-300 text-slate-700 rounded-xl hover:bg-slate-50 flex items-center gap-1.5"
                     >
                       <CalendarPlus className="w-3.5 h-3.5 text-emerald-600" /> Apply Leave
                     </button>
                     <button
                       onClick={() => setActiveModal('submitClaim')}
-                      className="px-3 py-2 text-xs font-semibold bg-blue-700 text-white rounded-xl hover:bg-blue-800 flex items-center gap-1.5 shadow-sm"
+                      className="px-3 py-2 text-xs font-semibold bg-white border border-slate-300 text-slate-700 rounded-xl hover:bg-slate-50 flex items-center gap-1.5"
                     >
-                      <Receipt className="w-3.5 h-3.5" /> + Expense Claim
+                      <Receipt className="w-3.5 h-3.5 text-amber-600" /> Submit Claim
                     </button>
                   </div>
                 </div>
 
-                {/* STYLED 5-STEP PILL WORKFLOW BAR (Replaces Plain Unstyled Links) */}
+                {/* Styled Pill Workflow Bar */}
                 <div className="bg-white p-2 rounded-2xl border border-slate-200/90 shadow-xs">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
-                    {HRMS_MODULES.map((tab) => {
+                  <div className={`grid grid-cols-1 sm:grid-cols-2 ${isEmployeeMode ? 'lg:grid-cols-4' : 'lg:grid-cols-5'} gap-2`}>
+                    {activeNavModules.map((tab) => {
                       const Icon = tab.icon;
                       const isActive = hrmsTab === tab.id;
                       return (
@@ -1025,237 +1214,200 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* ==================== MODULE 01: GEO-FENCE & ATTENDANCE POLICIES ==================== */}
+                {/* ==================== TAB 01: EMPLOYEE ONBOARDING & DIRECTORY (ADMIN/HR ONLY) ==================== */}
+                {hrmsTab === 'onboarding' && !isEmployeeMode && (
+                  <div className="space-y-6">
+                    {/* Pre-Boarding & New Joiner Checklists */}
+                    <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs space-y-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <h2 className="text-sm font-bold text-slate-900">New Joiner Onboarding Tracker</h2>
+                          <p className="text-xs text-slate-500">
+                            Toggle onboarding steps below—completing all 4 steps automatically activates the employee in the Directory & ID Studio
+                          </p>
+                        </div>
+                        <button
+                          onClick={() => setActiveModal('newOnboard')}
+                          className="px-3.5 py-2 bg-blue-700 text-white rounded-xl text-xs font-semibold hover:bg-blue-800 flex items-center gap-1.5"
+                        >
+                          <UserPlus className="w-3.5 h-3.5" /> + Add New Joiner
+                        </button>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {onboardingList.map((cand) => {
+                          const stepEntries = [
+                            { key: 'kyc', label: '1. PAN & Aadhaar KYC' },
+                            { key: 'nda', label: '2. Offer & NDA E-Sign' },
+                            { key: 'laptop', label: '3. Laptop & Email Setup' },
+                            { key: 'induction', label: '4. HR Policy Induction' },
+                          ];
+                          const completed = Object.values(cand.steps).filter(Boolean).length;
+                          const pct = Math.round((completed / 4) * 100);
+                          return (
+                            <div key={cand.id} className="p-4 rounded-2xl border border-slate-200 bg-slate-50/60 space-y-3 text-xs">
+                              <div className="flex items-start justify-between gap-2">
+                                <div>
+                                  <span className="text-[10px] font-bold bg-sky-100 text-sky-800 px-2 py-0.5 rounded">
+                                    {cand.id} • Joining: {cand.joiningDate}
+                                  </span>
+                                  <h3 className="text-sm font-bold text-slate-900 mt-1">{cand.name}</h3>
+                                  <p className="text-slate-500">{cand.role} • {cand.dept} (Mgr: {cand.manager})</p>
+                                </div>
+                                <span className={`px-2.5 py-1 rounded-full font-extrabold ${pct === 100 ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800'}`}>
+                                  {pct}% Ready
+                                </span>
+                              </div>
+
+                              <div className="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
+                                <div className="bg-emerald-500 h-full transition-all" style={{ width: `${pct}%` }} />
+                              </div>
+
+                              <div className="grid grid-cols-2 gap-2">
+                                {stepEntries.map((st) => {
+                                  const checked = cand.steps[st.key];
+                                  return (
+                                    <button
+                                      key={st.key}
+                                      onClick={() => toggleOnboardStep(cand.id, st.key)}
+                                      className={`p-2 rounded-xl border text-left flex items-center gap-2 transition ${
+                                        checked ? 'bg-emerald-50 border-emerald-200 text-emerald-900 font-semibold' : 'bg-white border-slate-200 text-slate-600'
+                                      }`}
+                                    >
+                                      {checked ? <CheckSquare className="w-3.5 h-3.5 text-emerald-600 shrink-0" /> : <Square className="w-3.5 h-3.5 text-slate-400 shrink-0" />}
+                                      <span className="truncate">{st.label}</span>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                              <div className="text-[11px] text-slate-500 pt-1 border-t border-slate-200/70">
+                                <b>Allocated Kit:</b> {cand.assets}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Active Employee Directory */}
+                    <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs">
+                      <div className="flex items-center justify-between mb-3">
+                        <div>
+                          <h3 className="text-sm font-bold text-slate-900">Active Employee Directory & Assets</h3>
+                          <p className="text-xs text-slate-500">Click any employee name to view their 360° profile drawer</p>
+                        </div>
+                        <button onClick={() => openModule('attendance')} className="text-xs font-semibold text-blue-700 hover:underline flex items-center gap-1">
+                          Next: Attendance <ChevronRight className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left text-xs">
+                          <thead>
+                            <tr className="bg-slate-100 text-slate-600 border-b">
+                              <th className="p-2.5">Employee</th>
+                              <th className="p-2.5">Role & Dept</th>
+                              <th className="p-2.5">Work Mode</th>
+                              <th className="p-2.5">Digital KYC</th>
+                              <th className="p-2.5">Assigned Hardware & Access</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100">
+                            {employees.map((e) => (
+                              <tr key={e.id} className="hover:bg-blue-50/40">
+                                <td className="p-2.5">
+                                  <button onClick={() => setSelectedEmployee(e)} className="font-bold text-blue-800 hover:underline text-left">
+                                    {e.name}
+                                  </button>
+                                  <div className="text-slate-400">{e.id} • Mgr: {e.manager}</div>
+                                </td>
+                                <td className="p-2.5"><b>{e.role}</b><div className="text-slate-500">{e.dept}</div></td>
+                                <td className="p-2.5">
+                                  <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-semibold">{e.workMode}</span>
+                                </td>
+                                <td className="p-2.5"><span className="bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded font-semibold">{e.kyc}</span></td>
+                                <td className="p-2.5 text-slate-600">{e.assets}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* ==================== TAB 02: ATTENDANCE REGISTER & GEO-FENCE ==================== */}
                 {hrmsTab === 'attendance' && (
                   <div className="space-y-6">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {geoPolicies.map((gp) => (
-                        <div key={gp.id} className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs space-y-3">
-                          <div className="flex items-start justify-between gap-2">
-                            <div>
-                              <span className="text-[10px] font-bold uppercase bg-blue-50 text-blue-700 px-2 py-0.5 rounded">
-                                {gp.id} • {gp.captureMode}
-                              </span>
-                              <h3 className="text-sm font-bold text-slate-900 mt-1">{gp.locationName}</h3>
-                              <p className="text-xs text-slate-500">{gp.city}</p>
-                            </div>
-                            <span className="px-2.5 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800 shrink-0">
-                              {gp.radiusMeters}m Radius
-                            </span>
-                          </div>
-                          <div className="grid grid-cols-2 gap-2.5 pt-3 border-t border-slate-100 text-xs text-slate-600">
-                            <div className="p-2 rounded-lg bg-slate-50">
-                              <span className="text-slate-400 block text-[10px] uppercase font-semibold">Selfie Check</span>
-                              <b className="text-slate-800">{gp.selfieRequired ? 'Mandatory (1st Punch)' : 'Optional'}</b>
-                            </div>
-                            <div className="p-2 rounded-lg bg-slate-50">
-                              <span className="text-slate-400 block text-[10px] uppercase font-semibold">GPS Ping Interval</span>
-                              <b className="text-slate-800">Every {gp.autoPunchIntervalMin} mins</b>
-                            </div>
-                            <div className="p-2 rounded-lg bg-slate-50">
-                              <span className="text-slate-400 block text-[10px] uppercase font-semibold">WFH Allowance</span>
-                              <b className="text-slate-800">{gp.wfhWeeklyLimit} day(s) / week</b>
-                            </div>
-                            <div className="p-2 rounded-lg bg-slate-50">
-                              <span className="text-slate-400 block text-[10px] uppercase font-semibold">Grace & Exemptions</span>
-                              <b className="text-slate-800">{gp.gracePeriodMin}m ({gp.lateExemptionsPerMonth}/mo)</b>
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-
-                    {/* Attendance Regularization Queue */}
-                    <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs">
-                      <div className="flex items-center justify-between mb-3">
-                        <div>
-                          <h3 className="text-sm font-bold text-slate-900">Attendance Regularization & Late Penalty Waivers</h3>
-                          <p className="text-xs text-slate-500">Approving a regularization automatically updates payable units in Payroll Step 1</p>
-                        </div>
-                        <button
-                          onClick={() => openHrmsModule('visits')}
-                          className="text-xs font-semibold text-blue-700 hover:underline flex items-center gap-1"
+                    {/* Interactive Daily Clock-In / Work Mode Bar */}
+                    <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs flex flex-wrap items-center justify-between gap-4">
+                      <div>
+                        <h2 className="text-sm font-bold text-slate-900">
+                          {isEmployeeMode ? 'My Daily Attendance & Shift Punch' : 'Daily Attendance Register (WFO, WFH & Client Site)'}
+                        </h2>
+                        <p className="text-xs text-slate-500">
+                          Select your work mode (Office or Work From Home) and record daily clock-in / clock-out timestamps
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <select
+                          value={todayWorkMode}
+                          onChange={(e) => setTodayWorkMode(e.target.value)}
+                          className="text-xs font-semibold bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-slate-800"
                         >
-                          Next: Client Visits <ChevronRight className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                      <div className="overflow-x-auto">
-                        <table className="w-full text-left text-xs">
-                          <thead>
-                            <tr className="bg-slate-100 text-slate-600 border-b">
-                              <th className="p-2.5">Employee</th>
-                              <th className="p-2.5">Date</th>
-                              <th className="p-2.5">Discrepancy</th>
-                              <th className="p-2.5">Requested Log</th>
-                              <th className="p-2.5">Status</th>
-                              <th className="p-2.5">Action</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-slate-100">
-                            {regRequests.map((r) => (
-                              <tr key={r.id} className="hover:bg-slate-50/70">
-                                <td className="p-2.5 font-bold text-slate-900">{r.employee} ({r.empId})</td>
-                                <td className="p-2.5">{r.date}</td>
-                                <td className="p-2.5 text-slate-600">{r.issue}</td>
-                                <td className="p-2.5 font-medium">{r.requestedTime}</td>
-                                <td className="p-2.5">
-                                  <span
-                                    className={`px-2 py-0.5 rounded-full font-semibold ${
-                                      r.status === 'Approved' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
-                                    }`}
-                                  >
-                                    {r.status}
-                                  </span>
-                                </td>
-                                <td className="p-2.5">
-                                  {r.status === 'Pending' ? (
-                                    <button
-                                      onClick={() => handleApproveRegularization(r.id)}
-                                      className="px-3 py-1 bg-emerald-600 text-white rounded-lg font-semibold hover:bg-emerald-700"
-                                    >
-                                      Approve & Sync
-                                    </button>
-                                  ) : (
-                                    <span className="text-emerald-700 font-semibold">✓ Synced</span>
-                                  )}
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* ==================== MODULE 02: FIELD CLIENT VISITS & DAILY WORK REPORT ==================== */}
-                {hrmsTab === 'visits' && (
-                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    {/* Field Client Visit Check-In/Out Form */}
-                    <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs space-y-3 text-xs">
-                      <div className="flex items-center justify-between">
-                        <h2 className="text-sm font-bold text-slate-900">Field Client Visit Console</h2>
-                        <span
-                          className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${
-                            onClientVisit ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'
+                          <option value="Work From Office (WFO)">Work From Office (WFO)</option>
+                          <option value="Work From Home (WFH)">Work From Home (WFH)</option>
+                          <option value="Client Site Visit">Client Site Visit</option>
+                        </select>
+                        <button
+                          onClick={handleToggleClock}
+                          className={`px-4 py-2 rounded-xl text-xs font-bold text-white flex items-center gap-1.5 shadow-xs ${
+                            punchedIn ? 'bg-rose-600 hover:bg-rose-700' : 'bg-emerald-600 hover:bg-emerald-700'
                           }`}
                         >
-                          {onClientVisit ? `On Visit: ${visitClient}` : 'In Office (WFO)'}
-                        </span>
+                          <Clock className="w-4 h-4" />
+                          <span>{punchedIn ? 'Punch Out Now' : 'Punch In Now'}</span>
+                        </button>
                       </div>
-                      <p className="text-slate-500">
-                        Check in at a client location and log your outcome on check-out to auto-update your <b>Daily Work Report</b> and <b>Travel Claim</b>.
-                      </p>
-
-                      <div>
-                        <label className="font-semibold text-slate-700 block mb-1">Client Organization</label>
-                        <select
-                          value={visitClient}
-                          onChange={(e) => setVisitClient(e.target.value)}
-                          className="w-full p-2 border border-slate-300 rounded-xl bg-slate-50"
-                        >
-                          <option value="Novatech Solutions">Novatech Solutions (Mumbai)</option>
-                          <option value="TechMatrix India Pvt Ltd">TechMatrix India Pvt Ltd (Pune)</option>
-                          <option value="DataPro Retail Systems">DataPro Retail Systems (Thane)</option>
-                        </select>
-                      </div>
-                      <div>
-                        <label className="font-semibold text-slate-700 block mb-1">Project / Engagement</label>
-                        <select
-                          value={visitProject}
-                          onChange={(e) => setVisitProject(e.target.value)}
-                          className="w-full p-2 border border-slate-300 rounded-xl bg-slate-50"
-                        >
-                          <option value="Enterprise ERP & Web Portal">Enterprise ERP & Web Portal</option>
-                          <option value="Mobile Field App v2.0">Mobile Field App v2.0</option>
-                          <option value="Annual AMC & Cloud Support">Annual AMC & Cloud Support</option>
-                        </select>
-                      </div>
-                      <div>
-                        <label className="font-semibold text-slate-700 block mb-1">Visit Purpose</label>
-                        <input
-                          type="text"
-                          value={visitPurpose}
-                          onChange={(e) => setVisitPurpose(e.target.value)}
-                          className="w-full p-2 border border-slate-300 rounded-xl"
-                        />
-                      </div>
-
-                      {onClientVisit && (
-                        <div className="p-3 bg-blue-50 border border-blue-200 rounded-xl space-y-2">
-                          <div className="text-[11px] font-bold text-blue-900 flex items-center gap-1.5">
-                            <Radio className="w-3.5 h-3.5 text-emerald-600 animate-pulse" /> Checked In — Enter Meeting Summary:
-                          </div>
-                          <textarea
-                            rows={2}
-                            value={visitSummary}
-                            onChange={(e) => setVisitSummary(e.target.value)}
-                            className="w-full p-2 border border-blue-200 rounded-lg bg-white"
-                          />
-                          <div className="grid grid-cols-2 gap-2">
-                            <div>
-                              <label className="text-[10px] font-semibold text-slate-600">Next Follow-Up</label>
-                              <input type="date" value={visitFollowup} onChange={(e) => setVisitFollowup(e.target.value)} className="w-full p-1.5 border rounded bg-white" />
-                            </div>
-                            <div>
-                              <label className="text-[10px] font-semibold text-slate-600">Travel Claim (₹)</label>
-                              <input type="number" value={visitExpense} onChange={(e) => setVisitExpense(e.target.value)} className="w-full p-1.5 border rounded bg-white" />
-                            </div>
-                          </div>
-                        </div>
-                      )}
-
-                      <button
-                        onClick={handleClientVisitAction}
-                        className={`w-full py-2.5 rounded-xl font-semibold text-white flex items-center justify-center gap-1.5 shadow-xs ${
-                          onClientVisit ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-blue-700 hover:bg-blue-800'
-                        }`}
-                      >
-                        {onClientVisit ? <CheckCircle className="w-4 h-4" /> : <MapPin className="w-4 h-4" />}
-                        <span>{onClientVisit ? 'Complete Check-Out & Sync Report' : 'Start Client Visit Check-In'}</span>
-                      </button>
                     </div>
 
-                    {/* Auto-Compiled Daily Work Reports Table */}
-                    <div className="lg:col-span-2 bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs">
+                    {/* Daily Attendance Logs Table */}
+                    <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs">
                       <div className="flex items-center justify-between mb-3">
-                        <div>
-                          <h3 className="text-sm font-bold text-slate-900">Auto-Compiled Daily Work Reports & Field Logs</h3>
-                          <p className="text-xs text-slate-500">Every field check-out automatically logs here without manual spreadsheet entry</p>
-                        </div>
-                        <button
-                          onClick={() => openHrmsModule('ess')}
-                          className="text-xs font-semibold text-blue-700 hover:underline flex items-center gap-1"
-                        >
-                          Next: Leaves & Claims <ChevronRight className="w-3.5 h-3.5" />
+                        <h3 className="text-sm font-bold text-slate-900">
+                          {isEmployeeMode ? 'My Attendance History' : 'Team Daily Attendance Logs'}
+                        </h3>
+                        <button onClick={() => openModule('timesheet')} className="text-xs font-semibold text-blue-700 hover:underline flex items-center gap-1">
+                          Next: Daily Timesheet <ChevronRight className="w-3.5 h-3.5" />
                         </button>
                       </div>
                       <div className="overflow-x-auto">
                         <table className="w-full text-left text-xs">
                           <thead>
                             <tr className="bg-slate-100 text-slate-600 border-b">
-                              <th className="p-2.5">Date & Employee</th>
-                              <th className="p-2.5">Client & Project</th>
-                              <th className="p-2.5">Work Outcome</th>
-                              <th className="p-2.5">Auto-Sync Status</th>
+                              <th className="p-2.5">Date</th>
+                              {!isEmployeeMode && <th className="p-2.5">Employee</th>}
+                              <th className="p-2.5">Work Mode</th>
+                              <th className="p-2.5">Clock In</th>
+                              <th className="p-2.5">Clock Out</th>
+                              <th className="p-2.5">Total Hours</th>
+                              <th className="p-2.5">Status</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-slate-100">
-                            {clientVisits.map((v) => (
-                              <tr key={v.id} className="hover:bg-slate-50/70">
+                            {visibleAttendanceLogs.map((log) => (
+                              <tr key={log.id} className="hover:bg-slate-50/70">
+                                <td className="p-2.5 font-bold text-slate-900">{log.date}</td>
+                                {!isEmployeeMode && <td className="p-2.5 font-semibold">{log.employee} ({log.empId})</td>}
                                 <td className="p-2.5">
-                                  <div className="font-bold text-slate-900">{v.date}</div>
-                                  <div className="text-slate-500">{v.employee || 'Sumit Gopanwar'}</div>
-                                </td>
-                                <td className="p-2.5">
-                                  <div className="font-bold text-slate-800">{v.client}</div>
-                                  <div className="text-slate-500">{v.project}</div>
-                                </td>
-                                <td className="p-2.5 text-slate-700">{v.summary}</td>
-                                <td className="p-2.5">
-                                  <span className="bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded font-semibold">
-                                    {v.synced}
+                                  <span className={`px-2 py-0.5 rounded-full font-semibold ${log.workMode.includes('WFH') ? 'bg-purple-100 text-purple-800' : 'bg-blue-50 text-blue-700'}`}>
+                                    {log.workMode}
                                   </span>
+                                </td>
+                                <td className="p-2.5">{log.clockIn}</td>
+                                <td className="p-2.5">{log.clockOut}</td>
+                                <td className="p-2.5 font-bold text-slate-800">{log.hours}</td>
+                                <td className="p-2.5">
+                                  <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold">{log.status}</span>
                                 </td>
                               </tr>
                             ))}
@@ -1263,103 +1415,229 @@ export default function App() {
                         </table>
                       </div>
                     </div>
+
+                    {/* Admin-Only Geo-Fence Policies & Regularization Approvals */}
+                    {!isEmployeeMode && (
+                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs space-y-3">
+                          <div className="flex items-center justify-between">
+                            <h3 className="text-sm font-bold text-slate-900">Geo-Fence Attendance Zones</h3>
+                            <button
+                              onClick={() => setActiveModal('newGeo')}
+                              className="px-2.5 py-1 bg-blue-50 text-blue-700 rounded-lg text-xs font-semibold hover:bg-blue-100"
+                            >
+                              + Add Zone
+                            </button>
+                          </div>
+                          <div className="space-y-2.5 text-xs">
+                            {geoPolicies.map((gp) => (
+                              <div key={gp.id} className="p-3 rounded-xl border border-slate-200 bg-slate-50/60 flex items-center justify-between">
+                                <div>
+                                  <div className="font-bold text-slate-900">{gp.locationName}</div>
+                                  <div className="text-slate-500">{gp.city} • WFH Limit: {gp.wfhWeeklyLimit}d/wk</div>
+                                </div>
+                                <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-extrabold">
+                                  {gp.radiusMeters}m
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs space-y-3">
+                          <h3 className="text-sm font-bold text-slate-900">Pending Regularization Approvals</h3>
+                          <div className="space-y-2.5 text-xs">
+                            {regRequests.map((r) => (
+                              <div key={r.id} className="p-3 rounded-xl border border-slate-200 bg-slate-50/60 flex items-center justify-between gap-2">
+                                <div>
+                                  <div className="font-bold text-slate-900">{r.employee} ({r.date})</div>
+                                  <div className="text-slate-500">{r.issue}</div>
+                                </div>
+                                {r.status === 'Pending' ? (
+                                  <button
+                                    onClick={() => handleApproveRegularization(r.id)}
+                                    className="px-3 py-1 bg-emerald-600 text-white rounded-lg font-semibold"
+                                  >
+                                    Approve
+                                  </button>
+                                ) : (
+                                  <span className="text-emerald-700 font-bold">✓ Approved</span>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
 
-                {/* ==================== MODULE 03: LEAVES & GL-CODED EXPENSE CLAIMS ==================== */}
-                {hrmsTab === 'ess' && (
+                {/* ==================== TAB 03: DAILY TIMESHEET & WEEKLY WORK REPORT ==================== */}
+                {hrmsTab === 'timesheet' && (
                   <div className="space-y-6">
-                    <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-                      <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-xs">
-                        <div className="text-xs text-slate-500 font-medium">Casual Leave (CL) Balance</div>
-                        <div className="text-2xl font-extrabold text-blue-700 mt-1">{clBalance} Days</div>
-                      </div>
-                      <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-xs">
-                        <div className="text-xs text-slate-500 font-medium">Privilege Leave (PL) Balance</div>
-                        <div className="text-2xl font-extrabold text-emerald-700 mt-1">{plBalance} Days</div>
-                      </div>
-                      <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-xs">
-                        <div className="text-xs text-slate-500 font-medium">Daily Conveyance / Meal Limit</div>
-                        <div className="text-2xl font-extrabold text-slate-800 mt-1">₹1,500 / day</div>
-                      </div>
-                      <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-xs">
-                        <div className="text-xs text-slate-500 font-medium">GL Expense Categories</div>
-                        <div className="text-2xl font-extrabold text-amber-600 mt-1">{(INITIAL_DATA.expenseCategories || []).length} Codes</div>
+                    {/* Top Grid: Log Daily Timesheet Form + Auto-Compiled Weekly Report Card */}
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                      {/* Simple Daily Timesheet Form */}
+                      <form onSubmit={handleAddTimesheet} className="lg:col-span-2 bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs space-y-4 text-xs">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <h2 className="text-sm font-bold text-slate-900">Log Daily Timesheet & Tasks</h2>
+                            <p className="text-slate-500">Record hours worked, WFO/WFH mode, and daily tasks—automatically compiles into your Weekly Report</p>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                          <div>
+                            <label className="font-semibold text-slate-700 block mb-1">Work Date</label>
+                            <input
+                              type="text"
+                              value={tsForm.date}
+                              onChange={(e) => setTsForm({ ...tsForm, date: e.target.value })}
+                              className="w-full p-2 border border-slate-300 rounded-xl bg-slate-50"
+                            />
+                          </div>
+                          <div>
+                            <label className="font-semibold text-slate-700 block mb-1">Work Mode</label>
+                            <select
+                              value={tsForm.workMode}
+                              onChange={(e) => setTsForm({ ...tsForm, workMode: e.target.value })}
+                              className="w-full p-2 border border-slate-300 rounded-xl bg-slate-50"
+                            >
+                              <option value="Work From Office (WFO)">Work From Office (WFO)</option>
+                              <option value="Work From Home (WFH)">Work From Home (WFH)</option>
+                              <option value="Client Site Visit">Client Site Visit</option>
+                            </select>
+                          </div>
+                          <div>
+                            <label className="font-semibold text-slate-700 block mb-1">Project / Module</label>
+                            <select
+                              value={tsForm.project}
+                              onChange={(e) => setTsForm({ ...tsForm, project: e.target.value })}
+                              className="w-full p-2 border border-slate-300 rounded-xl bg-slate-50"
+                            >
+                              <option value="HRMS & Payroll Portal">HRMS & Payroll Portal</option>
+                              <option value="Novatech ERP Portal">Novatech ERP Portal</option>
+                              <option value="Mobile Field App v2.0">Mobile Field App v2.0</option>
+                            </select>
+                          </div>
+                          <div>
+                            <label className="font-semibold text-slate-700 block mb-1">Hours Worked</label>
+                            <input
+                              type="number"
+                              step="0.5"
+                              min="1"
+                              max="16"
+                              value={tsForm.hours}
+                              onChange={(e) => setTsForm({ ...tsForm, hours: e.target.value })}
+                              className="w-full p-2 border border-slate-300 rounded-xl"
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="font-semibold text-slate-700 block mb-1">Daily Tasks Completed</label>
+                          <textarea
+                            rows={2}
+                            required
+                            placeholder="Describe what you worked on today (e.g., Completed onboarding form UI, fixed attendance filters, tested payroll API)..."
+                            value={tsForm.tasks}
+                            onChange={(e) => setTsForm({ ...tsForm, tasks: e.target.value })}
+                            className="w-full p-2.5 border border-slate-300 rounded-xl"
+                          />
+                        </div>
+
+                        <div className="flex justify-end">
+                          <button
+                            type="submit"
+                            className="px-4 py-2 bg-blue-700 text-white rounded-xl font-bold hover:bg-blue-800 flex items-center gap-1.5 shadow-xs"
+                          >
+                            <CheckCircle2 className="w-4 h-4" /> Save Daily Timesheet
+                          </button>
+                        </div>
+                      </form>
+
+                      {/* Auto-Compiled Weekly Work Report Summary Card */}
+                      <div id="printable-invoice" className="bg-gradient-to-br from-[#0b1736] to-blue-900 text-white p-5 rounded-2xl shadow-md flex flex-col justify-between space-y-4 text-xs">
+                        <div>
+                          <span className="text-[10px] font-bold uppercase tracking-wider bg-sky-400/20 text-sky-300 px-2.5 py-0.5 rounded-full">
+                            Auto-Compiled Weekly Report
+                          </span>
+                          <h3 className="text-base font-extrabold mt-2">Week of 01 Dec – 06 Dec 2026</h3>
+                          <p className="text-sky-200 text-[11px]">
+                            {isEmployeeMode ? `${currentUser.name} (${currentUser.empId})` : 'All Engineering & Operations Logs'}
+                          </p>
+                        </div>
+
+                        <div className="grid grid-cols-3 gap-2 text-center">
+                          <div className="p-2.5 rounded-xl bg-white/10">
+                            <div className="text-lg font-extrabold text-white">{weeklySummary.totalHours}h</div>
+                            <div className="text-[10px] text-sky-200">Total Hours</div>
+                          </div>
+                          <div className="p-2.5 rounded-xl bg-white/10">
+                            <div className="text-lg font-extrabold text-emerald-300">{weeklySummary.wfoCount}</div>
+                            <div className="text-[10px] text-sky-200">WFO Days</div>
+                          </div>
+                          <div className="p-2.5 rounded-xl bg-white/10">
+                            <div className="text-lg font-extrabold text-amber-300">{weeklySummary.wfhCount}</div>
+                            <div className="text-[10px] text-sky-200">WFH Days</div>
+                          </div>
+                        </div>
+
+                        <div className="flex gap-2 pt-1">
+                          <button
+                            onClick={() => triggerToast('Weekly Work Report submitted to HR & Reporting Manager!')}
+                            className="flex-1 py-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-extrabold rounded-xl transition"
+                          >
+                            Submit Weekly Report
+                          </button>
+                          <button
+                            onClick={() => window.print()}
+                            className="px-3 py-2 bg-white/15 hover:bg-white/25 rounded-xl font-semibold flex items-center gap-1"
+                            title="Print Weekly Report"
+                          >
+                            <Printer className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
                       </div>
                     </div>
 
+                    {/* Daily Timesheet Entries Table */}
                     <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs">
-                      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                        <div>
-                          <h3 className="text-sm font-bold text-slate-900">Employee Leaves & GL-Coded Expense Claims</h3>
-                          <p className="text-xs text-slate-500">Approved claims automatically flow into Payroll Step 4</p>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <button
-                            onClick={() => setActiveModal('applyLeave')}
-                            className="px-3 py-1.5 text-xs font-semibold bg-blue-50 text-blue-700 rounded-lg hover:bg-blue-100"
-                          >
-                            + Apply Leave
-                          </button>
-                          <button
-                            onClick={() => setActiveModal('submitClaim')}
-                            className="px-3 py-1.5 text-xs font-semibold bg-amber-50 text-amber-800 rounded-lg hover:bg-amber-100"
-                          >
-                            + Submit Claim
-                          </button>
-                          <button
-                            onClick={() => openHrmsModule('payroll')}
-                            className="text-xs font-semibold text-blue-700 hover:underline flex items-center gap-1 ml-2"
-                          >
-                            Next: 6-Step Payroll <ChevronRight className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
+                      <div className="flex items-center justify-between mb-3">
+                        <h3 className="text-sm font-bold text-slate-900">
+                          {isEmployeeMode ? 'My Daily Timesheet Logs' : 'Team Daily Timesheets & Weekly Task Breakdown'}
+                        </h3>
+                        <span className="text-xs font-semibold text-slate-500">{visibleTimesheets.length} entries recorded</span>
                       </div>
-
                       <div className="overflow-x-auto">
                         <table className="w-full text-left text-xs">
                           <thead>
                             <tr className="bg-slate-100 text-slate-600 border-b">
-                              <th className="p-2.5">Category / GL Code</th>
-                              <th className="p-2.5">Employee</th>
-                              <th className="p-2.5">Details & Receipt</th>
-                              <th className="p-2.5">Amount / Days</th>
+                              <th className="p-2.5">Date</th>
+                              {!isEmployeeMode && <th className="p-2.5">Employee</th>}
+                              <th className="p-2.5">Work Mode (WFO/WFH)</th>
+                              <th className="p-2.5">Project</th>
+                              <th className="p-2.5">Hours</th>
+                              <th className="p-2.5">Daily Tasks Done</th>
                               <th className="p-2.5">Status</th>
-                              <th className="p-2.5">Manager Action</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-slate-100">
-                            {hrRequests.map((r) => (
-                              <tr key={r.id} className="hover:bg-slate-50/70">
-                                <td className="p-2.5 font-bold text-slate-800">{r.type}</td>
-                                <td className="p-2.5">{r.employee}</td>
-                                <td className="p-2.5 text-slate-600">{r.detail}</td>
-                                <td className="p-2.5 font-bold">{r.amount}</td>
+                            {visibleTimesheets.map((ts) => (
+                              <tr key={ts.id} className="hover:bg-slate-50/70">
+                                <td className="p-2.5 font-bold text-slate-900">{ts.date}</td>
+                                {!isEmployeeMode && <td className="p-2.5 font-semibold">{ts.employee} ({ts.empId})</td>}
                                 <td className="p-2.5">
-                                  <span
-                                    className={`px-2 py-0.5 rounded-full font-semibold ${
-                                      r.status === 'Approved' || r.status.includes('Queued')
-                                        ? 'bg-emerald-100 text-emerald-800'
-                                        : 'bg-amber-100 text-amber-800'
-                                    }`}
-                                  >
-                                    {r.status}
+                                  <span className={`px-2 py-0.5 rounded-full font-semibold inline-flex items-center gap-1 ${ts.workMode.includes('WFH') ? 'bg-purple-100 text-purple-800' : 'bg-blue-50 text-blue-700'}`}>
+                                    {ts.workMode.includes('WFH') ? <Home className="w-3 h-3" /> : <Building2 className="w-3 h-3" />}
+                                    {ts.workMode}
                                   </span>
                                 </td>
+                                <td className="p-2.5 font-semibold text-slate-800">{ts.project}</td>
+                                <td className="p-2.5 font-extrabold text-emerald-700">{ts.hours} hrs</td>
+                                <td className="p-2.5 text-slate-600 max-w-md">{ts.tasks}</td>
                                 <td className="p-2.5">
-                                  {r.status === 'Pending Approval' ? (
-                                    <button
-                                      onClick={() => {
-                                        setHrRequests((prev) => prev.map((x) => (x.id === r.id ? { ...x, status: 'Approved' } : x)));
-                                        triggerToast('Request approved & synced to Payroll!');
-                                      }}
-                                      className="px-3 py-1 bg-emerald-600 text-white rounded-lg font-semibold hover:bg-emerald-700"
-                                    >
-                                      Approve
-                                    </button>
-                                  ) : (
-                                    <span className="text-emerald-700 font-semibold">✓ Synced</span>
-                                  )}
+                                  <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold">{ts.status}</span>
                                 </td>
                               </tr>
                             ))}
@@ -1370,22 +1648,134 @@ export default function App() {
                   </div>
                 )}
 
-                {/* ==================== MODULE 04: 6-STEP PAYROLL WIZARD & PAYSLIP PDF ==================== */}
+                {/* ==================== TAB 04: LEAVES, CLAIMS & FIELD CLIENT VISITS ==================== */}
+                {hrmsTab === 'ess' && (
+                  <div className="space-y-6">
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                      {/* Field Client Visit Check-In/Out */}
+                      <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs space-y-3 text-xs">
+                        <div className="flex items-center justify-between">
+                          <h2 className="text-sm font-bold text-slate-900">Field Client Visit Log</h2>
+                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${onClientVisit ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'}`}>
+                            {onClientVisit ? `At ${visitClient}` : 'In Office'}
+                          </span>
+                        </div>
+                        <div>
+                          <label className="font-semibold block mb-1">Client Name</label>
+                          <select value={visitClient} onChange={(e) => setVisitClient(e.target.value)} className="w-full p-2 border rounded-xl bg-slate-50">
+                            <option value="Novatech Solutions">Novatech Solutions</option>
+                            <option value="TechMatrix India Pvt Ltd">TechMatrix India Pvt Ltd</option>
+                            <option value="DataPro Retail Systems">DataPro Retail Systems</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="font-semibold block mb-1">Project</label>
+                          <input type="text" value={visitProject} onChange={(e) => setVisitProject(e.target.value)} className="w-full p-2 border rounded-xl" />
+                        </div>
+                        {onClientVisit && (
+                          <div className="p-3 bg-blue-50 border border-blue-200 rounded-xl space-y-2">
+                            <div className="text-[11px] font-bold text-blue-900 flex items-center gap-1">
+                              <Radio className="w-3.5 h-3.5 text-emerald-600 animate-pulse" /> Enter Visit Outcome & Travel Claim:
+                            </div>
+                            <textarea rows={2} value={visitSummary} onChange={(e) => setVisitSummary(e.target.value)} className="w-full p-2 border rounded bg-white" />
+                            <input type="number" value={visitExpense} onChange={(e) => setVisitExpense(e.target.value)} className="w-full p-1.5 border rounded bg-white" placeholder="Travel Claim ₹" />
+                          </div>
+                        )}
+                        <button
+                          onClick={handleClientVisitAction}
+                          className={`w-full py-2.5 rounded-xl font-semibold text-white flex items-center justify-center gap-1.5 ${
+                            onClientVisit ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-blue-700 hover:bg-blue-800'
+                          }`}
+                        >
+                          {onClientVisit ? <CheckCircle className="w-4 h-4" /> : <MapPin className="w-4 h-4" />}
+                          <span>{onClientVisit ? 'Complete Check-Out' : 'Start Client Visit Check-In'}</span>
+                        </button>
+                      </div>
+
+                      {/* Leaves & Expense Claims Table */}
+                      <div className="lg:col-span-2 bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <h3 className="text-sm font-bold text-slate-900">
+                              {isEmployeeMode ? 'My Leave & Expense Requests' : 'Team Leaves & Expense Approvals'}
+                            </h3>
+                            <p className="text-xs text-slate-500">CL Balance: {clBalance}d • PL Balance: {plBalance}d</p>
+                          </div>
+                          <div className="flex gap-2">
+                            <button onClick={() => setActiveModal('applyLeave')} className="px-3 py-1.5 bg-blue-50 text-blue-700 rounded-lg text-xs font-semibold">
+                              + Apply Leave
+                            </button>
+                            <button onClick={() => setActiveModal('submitClaim')} className="px-3 py-1.5 bg-amber-50 text-amber-800 rounded-lg text-xs font-semibold">
+                              + Expense Claim
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="overflow-x-auto">
+                          <table className="w-full text-left text-xs">
+                            <thead>
+                              <tr className="bg-slate-100 text-slate-600 border-b">
+                                <th className="p-2.5">Type</th>
+                                {!isEmployeeMode && <th className="p-2.5">Employee</th>}
+                                <th className="p-2.5">Details</th>
+                                <th className="p-2.5">Amount / Days</th>
+                                <th className="p-2.5">Status</th>
+                                {!isEmployeeMode && <th className="p-2.5">Action</th>}
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100">
+                              {visibleRequests.map((r) => (
+                                <tr key={r.id}>
+                                  <td className="p-2.5 font-bold">{r.type}</td>
+                                  {!isEmployeeMode && <td className="p-2.5">{r.employee}</td>}
+                                  <td className="p-2.5 text-slate-600">{r.detail}</td>
+                                  <td className="p-2.5 font-bold">{r.amount}</td>
+                                  <td className="p-2.5">
+                                    <span className={`px-2 py-0.5 rounded-full font-semibold ${r.status === 'Approved' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
+                                      {r.status}
+                                    </span>
+                                  </td>
+                                  {!isEmployeeMode && (
+                                    <td className="p-2.5">
+                                      {r.status === 'Pending Approval' ? (
+                                        <button
+                                          onClick={() => {
+                                            setHrRequests((prev) => prev.map((x) => (x.id === r.id ? { ...x, status: 'Approved' } : x)));
+                                            triggerToast('Request approved!');
+                                          }}
+                                          className="px-2.5 py-1 bg-emerald-600 text-white rounded-lg font-semibold"
+                                        >
+                                          Approve
+                                        </button>
+                                      ) : (
+                                        '✓'
+                                      )}
+                                    </td>
+                                  )}
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* ==================== TAB 05: PAYROLL, PAYSLIPS, ID STUDIO & EXITS ==================== */}
                 {hrmsTab === 'payroll' && (
                   <div className="space-y-6">
-                    <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs space-y-4">
-                      <div className="flex flex-wrap items-center justify-between gap-4">
-                        <div>
-                          <h2 className="text-sm font-bold text-slate-900">6-Step Guided Payroll Run Wizard (December 2026)</h2>
-                          <p className="text-xs text-slate-500">Verify all 6 pre-payroll checks before executing salary disbursement</p>
-                        </div>
-                        <div className="flex items-center gap-3">
-                          <span className="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-xl">
-                            {completedPayrollSteps} / 6 Steps Verified
-                          </span>
+                    {/* 6-Step Payroll Wizard (Shown ONLY to Admin / HR / Finance) */}
+                    {!isEmployeeMode && (
+                      <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs space-y-4">
+                        <div className="flex flex-wrap items-center justify-between gap-4">
+                          <div>
+                            <h2 className="text-sm font-bold text-slate-900">6-Step Guided Payroll Run Wizard (December 2026)</h2>
+                            <p className="text-xs text-slate-500">Verify all 6 pre-payroll checks before executing monthly disbursement</p>
+                          </div>
                           <button
                             onClick={handleRunPayroll}
-                            className={`px-4 py-2 rounded-xl text-xs font-bold text-white flex items-center gap-1.5 shadow-sm transition ${
+                            className={`px-4 py-2 rounded-xl text-xs font-bold text-white flex items-center gap-1.5 shadow-xs ${
                               payrollRun ? 'bg-slate-600' : 'bg-emerald-600 hover:bg-emerald-700'
                             }`}
                           >
@@ -1393,54 +1783,32 @@ export default function App() {
                             <span>{payrollRun ? 'Dec 2026 Payroll Processed ✓' : 'Execute Payroll Batch (₹6,40,000)'}</span>
                           </button>
                         </div>
-                      </div>
 
-                      <div className="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
-                        <div
-                          className="bg-gradient-to-r from-blue-600 to-emerald-500 h-full transition-all duration-300"
-                          style={{ width: `${(completedPayrollSteps / 6) * 100}%` }}
-                        />
-                      </div>
-
-                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
-                        {payrollSteps.map((st) => (
-                          <button
-                            key={st.step}
-                            onClick={() => togglePayrollStep(st.step)}
-                            className={`p-3.5 rounded-xl border text-left transition flex items-start gap-3 ${
-                              st.completed ? 'bg-emerald-50/50 border-emerald-200' : 'bg-slate-50 border-slate-200 hover:border-blue-300'
-                            }`}
-                          >
-                            {st.completed ? (
-                              <CheckSquare className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                            ) : (
-                              <Square className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
-                            )}
-                            <div>
-                              <div className="font-bold text-slate-900">
-                                Step {st.step}: {st.title}
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+                          {payrollSteps.map((st) => (
+                            <button
+                              key={st.step}
+                              onClick={() => togglePayrollStep(st.step)}
+                              className={`p-3.5 rounded-xl border text-left transition flex items-start gap-3 ${
+                                st.completed ? 'bg-emerald-50/50 border-emerald-200' : 'bg-slate-50 border-slate-200'
+                              }`}
+                            >
+                              {st.completed ? <CheckSquare className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" /> : <Square className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />}
+                              <div>
+                                <div className="font-bold text-slate-900">Step {st.step}: {st.title}</div>
+                                <div className="text-slate-500 mt-0.5">{st.subtitle}</div>
                               </div>
-                              <div className="text-slate-500 mt-0.5">{st.subtitle}</div>
-                            </div>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* Printable Salary Slips Table */}
-                    <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs">
-                      <div className="flex items-center justify-between mb-3">
-                        <div>
-                          <h3 className="text-sm font-bold text-slate-900">Employee Salary Slips & Statutory Deductions</h3>
-                          <p className="text-xs text-slate-500">Click <b>View Payslip PDF</b> to preview and print an isolated A4 salary slip</p>
+                            </button>
+                          ))}
                         </div>
-                        <button
-                          onClick={() => openHrmsModule('lifecycle')}
-                          className="text-xs font-semibold text-blue-700 hover:underline flex items-center gap-1"
-                        >
-                          Next: Directory & ID Studio <ChevronRight className="w-3.5 h-3.5" />
-                        </button>
                       </div>
+                    )}
+
+                    {/* Printable Salary Slips (Filtered to Logged-In Employee in Employee Mode) */}
+                    <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs">
+                      <h3 className="text-sm font-bold text-slate-900 mb-3">
+                        {isEmployeeMode ? 'My Monthly Salary Payslips' : 'Employee Salary Slips & Statutory Deductions'}
+                      </h3>
                       <div className="overflow-x-auto">
                         <table className="w-full text-left text-xs">
                           <thead>
@@ -1448,22 +1816,19 @@ export default function App() {
                               <th className="p-2.5">Employee</th>
                               <th className="p-2.5">PAN / UAN</th>
                               <th className="p-2.5">Gross Earnings</th>
-                              <th className="p-2.5">EPF + PT + TDS</th>
-                              <th className="p-2.5">Net Take-Home</th>
+                              <th className="p-2.5">Deductions</th>
+                              <th className="p-2.5">Net Pay</th>
                               <th className="p-2.5">Action</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-slate-100">
-                            {payslips.map((ps) => {
+                            {visiblePayslips.map((ps) => {
                               const gross = ps.earnings.basic + ps.earnings.hra + ps.earnings.specialAllowance;
                               const totalDed = ps.deductions.epf + ps.deductions.professionalTax + ps.deductions.tds;
                               return (
-                                <tr key={ps.empId} className="hover:bg-slate-50/70">
-                                  <td className="p-2.5">
-                                    <div className="font-bold text-slate-900">{ps.name} ({ps.empId})</div>
-                                    <div className="text-slate-500">{ps.role}</div>
-                                  </td>
-                                  <td className="p-2.5 text-slate-600">PAN: {ps.pan}<div className="text-[11px]">UAN: {ps.uan}</div></td>
+                                <tr key={ps.empId}>
+                                  <td className="p-2.5 font-bold">{ps.name} ({ps.empId})</td>
+                                  <td className="p-2.5 text-slate-600">{ps.pan} / {ps.uan}</td>
                                   <td className="p-2.5 font-semibold">₹{gross.toLocaleString('en-IN')}</td>
                                   <td className="p-2.5 text-rose-600 font-semibold">− ₹{totalDed.toLocaleString('en-IN')}</td>
                                   <td className="p-2.5 font-extrabold text-emerald-700">₹{ps.netPay.toLocaleString('en-IN')}</td>
@@ -1482,87 +1847,25 @@ export default function App() {
                         </table>
                       </div>
                     </div>
-                  </div>
-                )}
 
-                {/* ==================== MODULE 05: DIRECTORY, ID STUDIO, LETTERS & EXIT CHECKLIST ==================== */}
-                {hrmsTab === 'lifecycle' && (
-                  <div className="space-y-6">
-                    {/* Employee Directory Table (Click any employee to open 360° Drawer) */}
-                    <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs">
-                      <div className="flex items-center justify-between mb-3">
-                        <div>
-                          <h3 className="text-sm font-bold text-slate-900">Employee Directory, Work Mode & IT Assets</h3>
-                          <p className="text-xs text-slate-500">Click any employee name to open their full 360° HR Profile Drawer</p>
-                        </div>
-                        <span className="text-xs font-semibold bg-blue-50 text-blue-700 px-2.5 py-1 rounded-lg">
-                          {employees.length} Key Profiles Shown
-                        </span>
-                      </div>
-                      <div className="overflow-x-auto">
-                        <table className="w-full text-left text-xs">
-                          <thead>
-                            <tr className="bg-slate-100 text-slate-600 border-b">
-                              <th className="p-2.5">Employee (Click for 360°)</th>
-                              <th className="p-2.5">Role & Dept</th>
-                              <th className="p-2.5">Work Mode</th>
-                              <th className="p-2.5">Digital KYC</th>
-                              <th className="p-2.5">Assigned Hardware & Access</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-slate-100">
-                            {employees.map((e) => (
-                              <tr key={e.id} className="hover:bg-blue-50/40 transition">
-                                <td className="p-2.5">
-                                  <button
-                                    onClick={() => setSelectedEmployee(e)}
-                                    className="font-bold text-blue-800 hover:underline text-left"
-                                  >
-                                    {e.name}
-                                  </button>
-                                  <div className="text-slate-400">{e.id} • Mgr: {e.manager}</div>
-                                </td>
-                                <td className="p-2.5">
-                                  <div className="font-semibold">{e.role}</div>
-                                  <div className="text-slate-500">{e.dept}</div>
-                                </td>
-                                <td className="p-2.5">
-                                  <span
-                                    className={`px-2 py-0.5 rounded-full font-semibold ${
-                                      e.workMode.includes('Field') ? 'bg-amber-100 text-amber-800' : 'bg-blue-50 text-blue-700'
-                                    }`}
-                                  >
-                                    {e.workMode}
-                                  </span>
-                                </td>
-                                <td className="p-2.5">
-                                  <span className="bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded font-semibold">{e.kyc}</span>
-                                </td>
-                                <td className="p-2.5 text-slate-600">{e.assets}</td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-
-                    {/* Bottom Grid: ID Card Studio + Offboarding Checklist & HR Letters */}
+                    {/* Digital ID Card & HR Letters (And Exit Checklist ONLY for Admin/HR) */}
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                      {/* Digital ID Studio */}
                       <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs space-y-4">
                         <div className="flex items-center justify-between gap-2">
                           <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
-                            <CreditCard className="w-4 h-4 text-blue-600" /> Digital ID Studio
+                            <CreditCard className="w-4 h-4 text-blue-600" /> {isEmployeeMode ? 'My Digital ID Card' : 'Digital ID Studio'}
                           </h3>
-                          <select
-                            value={selectedIdEmp?.id || ''}
-                            onChange={(e) => setSelectedIdEmp(employees.find((emp) => emp.id === e.target.value) || employees[0])}
-                            className="text-xs border rounded-lg px-2 py-1 bg-slate-50 font-semibold"
-                          >
-                            {employees.map((e) => (
-                              <option key={e.id} value={e.id}>{e.name}</option>
-                            ))}
-                          </select>
+                          {!isEmployeeMode && (
+                            <select
+                              value={selectedIdEmp?.id || ''}
+                              onChange={(e) => setSelectedIdEmp(employees.find((emp) => emp.id === e.target.value) || employees[0])}
+                              className="text-xs border rounded-lg px-2 py-1 bg-slate-50 font-semibold"
+                            >
+                              {employees.map((e) => (
+                                <option key={e.id} value={e.id}>{e.name}</option>
+                              ))}
+                            </select>
+                          )}
                         </div>
 
                         {selectedIdEmp && (
@@ -1588,94 +1891,59 @@ export default function App() {
                             </div>
                           </div>
                         )}
-
-                        <button
-                          onClick={() => triggerToast(`Digital ID Card exported for ${selectedIdEmp?.name}!`)}
-                          className="w-full py-2 bg-blue-700 text-white rounded-xl text-xs font-semibold hover:bg-blue-800"
-                        >
-                          Download Printable ID Card
-                        </button>
                       </div>
 
-                      {/* Exit Task Checklist & HR Letters */}
                       <div className="lg:col-span-2 space-y-6">
-                        {exitChecklists.map((ex) => {
-                          const doneCount = ex.tasks.filter((t) => t.done).length;
-                          return (
+                        {!isEmployeeMode &&
+                          exitChecklists.map((ex) => (
                             <div key={ex.id} className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs space-y-3">
-                              <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex items-center justify-between">
                                 <div>
                                   <span className="text-[10px] font-bold uppercase bg-rose-100 text-rose-700 px-2 py-0.5 rounded">
                                     Offboarding & Asset Recovery
                                   </span>
-                                  <h3 className="text-sm font-bold text-slate-900 mt-1">
-                                    {ex.employee} — {ex.role}
-                                  </h3>
-                                  <p className="text-xs text-slate-500">Last Working Day: {ex.lastWorkingDay}</p>
+                                  <h3 className="text-sm font-bold text-slate-900 mt-1">{ex.employee} — LWD: {ex.lastWorkingDay}</h3>
                                 </div>
-                                <span
-                                  className={`px-3 py-1 rounded-full text-xs font-bold ${
-                                    doneCount === ex.tasks.length ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
-                                  }`}
-                                >
-                                  {doneCount} / {ex.tasks.length} Tasks Cleared
-                                </span>
                               </div>
-
                               <div className="space-y-2 text-xs">
                                 {ex.tasks.map((t, idx) => (
                                   <button
                                     key={idx}
                                     onClick={() => toggleExitTask(ex.id, idx)}
-                                    className={`w-full p-3 rounded-xl border text-left flex items-center justify-between gap-3 transition ${
-                                      t.done ? 'bg-emerald-50/50 border-emerald-200' : 'bg-slate-50 border-slate-200 hover:border-blue-300'
+                                    className={`w-full p-3 rounded-xl border text-left flex items-center justify-between gap-3 ${
+                                      t.done ? 'bg-emerald-50/50 border-emerald-200' : 'bg-slate-50 border-slate-200'
                                     }`}
                                   >
                                     <div className="flex items-center gap-2.5">
-                                      {t.done ? (
-                                        <CheckSquare className="w-4 h-4 text-emerald-600 shrink-0" />
-                                      ) : (
-                                        <Square className="w-4 h-4 text-slate-400 shrink-0" />
-                                      )}
-                                      <div>
-                                        <div className={`font-bold ${t.done ? 'line-through text-slate-500' : 'text-slate-900'}`}>
-                                          {t.task}
-                                        </div>
-                                        <div className="text-[11px] text-slate-500">Owner: {t.owner}</div>
-                                      </div>
+                                      {t.done ? <CheckSquare className="w-4 h-4 text-emerald-600" /> : <Square className="w-4 h-4 text-slate-400" />}
+                                      <span className={`font-bold ${t.done ? 'line-through text-slate-500' : 'text-slate-900'}`}>{t.task}</span>
                                     </div>
-                                    <span className="text-[10px] font-semibold bg-white border px-2 py-0.5 rounded shrink-0">
-                                      {t.trigger}
-                                    </span>
+                                    <span className="text-[10px] bg-white border px-2 py-0.5 rounded">{t.trigger}</span>
                                   </button>
                                 ))}
                               </div>
                             </div>
-                          );
-                        })}
+                          ))}
 
                         <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs">
-                          <h3 className="text-sm font-bold text-slate-900 mb-3">HR Letters & E-Signed Certificates</h3>
-                          <div className="overflow-x-auto">
-                            <table className="w-full text-left text-xs">
-                              <thead>
-                                <tr className="bg-slate-100 text-slate-600 border-b">
-                                  <th className="p-2">Letter ID</th>
-                                  <th className="p-2">Document Title</th>
-                                  <th className="p-2">Employee</th>
-                                  <th className="p-2">Status</th>
-                                  <th className="p-2">Action</th>
-                                </tr>
-                              </thead>
-                              <tbody className="divide-y divide-slate-100">
-                                {hrLetters.map((ltr) => (
+                          <h3 className="text-sm font-bold text-slate-900 mb-3">HR Letters & Certificates</h3>
+                          <table className="w-full text-left text-xs">
+                            <thead>
+                              <tr className="bg-slate-100 text-slate-600 border-b">
+                                <th className="p-2">Letter ID</th>
+                                <th className="p-2">Document Title</th>
+                                <th className="p-2">Employee</th>
+                                <th className="p-2">Action</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100">
+                              {hrLetters
+                                .filter((l) => !isEmployeeMode || l.employee === currentUser.name)
+                                .map((ltr) => (
                                   <tr key={ltr.id}>
                                     <td className="p-2 font-bold text-blue-700">{ltr.id}</td>
                                     <td className="p-2 font-semibold">{ltr.title}</td>
                                     <td className="p-2">{ltr.employee}</td>
-                                    <td className="p-2">
-                                      <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold">{ltr.status}</span>
-                                    </td>
                                     <td className="p-2">
                                       <button
                                         onClick={() => setPreviewLetter(ltr)}
@@ -1686,9 +1954,8 @@ export default function App() {
                                     </td>
                                   </tr>
                                 ))}
-                              </tbody>
-                            </table>
-                          </div>
+                            </tbody>
+                          </table>
                         </div>
                       </div>
                     </div>
@@ -1696,59 +1963,13 @@ export default function App() {
                 )}
               </motion.div>
             )}
-
-            {/* ===================================================================== */}
-            {/* 3. PHASE 2 PREVIEW (CRM & ACCOUNTS SYNC ROADMAP)                      */}
-            {/* ===================================================================== */}
-            {activeView === 'phase2' && (
-              <motion.div key="phase2" {...fadeUp} className="space-y-6">
-                <div className="bg-amber-50 border border-amber-200 p-4 rounded-2xl flex flex-wrap items-center justify-between gap-4">
-                  <div>
-                    <span className="text-[10px] font-extrabold uppercase tracking-wider bg-amber-200 text-amber-900 px-2 py-0.5 rounded">
-                      Phase 2 Integration Preview
-                    </span>
-                    <h1 className="text-lg font-bold text-slate-900 mt-1">CRM & Accounts Auto-Sync Readiness</h1>
-                    <p className="text-xs text-slate-600">
-                      Once the HRMS module above is approved, these CRM & Accounts endpoints connect automatically to your HRMS data.
-                    </p>
-                  </div>
-                  <button
-                    onClick={() => openHrmsModule('attendance')}
-                    className="px-4 py-2 bg-blue-700 text-white rounded-xl text-xs font-bold hover:bg-blue-800"
-                  >
-                    ← Back to Primary HRMS Suite
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-                  <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs space-y-2">
-                    <div className="font-bold text-sm text-slate-900">CRM Clients Linked ({deals.length})</div>
-                    <p className="text-slate-600">
-                      Field visits logged in <b>HRMS Step 02</b> automatically feed client timelines for Novatech Solutions, TechMatrix India, and DataPro Retail.
-                    </p>
-                  </div>
-                  <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs space-y-2">
-                    <div className="font-bold text-sm text-slate-900">Accounts Payout Queue ({expenses.length})</div>
-                    <p className="text-slate-600">
-                      Travel claims from <b>HRMS Step 03</b> and monthly salary runs from <b>HRMS Step 04</b> queue directly for Finance disbursement.
-                    </p>
-                  </div>
-                  <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs space-y-2">
-                    <div className="font-bold text-sm text-slate-900">GST Invoices Ready ({invoices.length})</div>
-                    <p className="text-slate-600">
-                      18% GST billing and statutory challans (EPF, ESIC, PT, TDS) stay aligned with active project deliverables.
-                    </p>
-                  </div>
-                </div>
-              </motion.div>
-            )}
           </AnimatePresence>
         </main>
       </div>
 
-      {/* ==================== 360° EMPLOYEE PROFILE SLIDE-OVER DRAWER ==================== */}
+      {/* ==================== 360° EMPLOYEE PROFILE DRAWER (ADMIN/HR ONLY) ==================== */}
       <AnimatePresence>
-        {selectedEmployee && (
+        {selectedEmployee && !isEmployeeMode && (
           <>
             <motion.div
               initial={{ opacity: 0 }}
@@ -1770,9 +1991,7 @@ export default function App() {
                     360° Employee Profile • {selectedEmployee.id}
                   </span>
                   <h2 className="text-lg font-bold text-slate-900 mt-1">{selectedEmployee.name}</h2>
-                  <p className="text-xs text-slate-500">
-                    {selectedEmployee.role} • {selectedEmployee.dept}
-                  </p>
+                  <p className="text-xs text-slate-500">{selectedEmployee.role} • {selectedEmployee.dept}</p>
                 </div>
                 <button onClick={() => setSelectedEmployee(null)} className="p-1.5 rounded-lg hover:bg-slate-200 text-slate-500">
                   <X className="w-5 h-5" />
@@ -1783,59 +2002,24 @@ export default function App() {
                 <div className="grid grid-cols-2 gap-3">
                   <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
                     <div className="text-slate-400 text-[10px] uppercase font-bold">Monthly CTC</div>
-                    <div className="text-base font-extrabold text-slate-900 mt-0.5">
-                      ₹{(selectedEmployee.monthlySalary || 45000).toLocaleString('en-IN')}
-                    </div>
+                    <div className="text-base font-extrabold text-slate-900 mt-0.5">₹{(selectedEmployee.monthlySalary || 50000).toLocaleString('en-IN')}</div>
                   </div>
                   <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
                     <div className="text-slate-400 text-[10px] uppercase font-bold">Reporting Manager</div>
                     <div className="text-sm font-bold text-blue-700 mt-0.5">{selectedEmployee.manager}</div>
                   </div>
                 </div>
-
-                <div className="p-3.5 rounded-xl border border-slate-200 space-y-2">
-                  <div className="font-bold text-slate-800 flex items-center gap-1.5">
-                    <SlidersHorizontal className="w-3.5 h-3.5 text-blue-600" /> Attendance & Geo-Fence Mode
-                  </div>
+                <div className="p-3.5 rounded-xl border border-slate-200 space-y-1">
+                  <div className="font-bold text-slate-800 flex items-center gap-1.5"><SlidersHorizontal className="w-3.5 h-3.5 text-blue-600" /> Work Mode</div>
                   <div className="text-slate-600">{selectedEmployee.workMode}</div>
                 </div>
-
-                <div className="p-3.5 rounded-xl border border-slate-200 space-y-2">
-                  <div className="font-bold text-slate-800 flex items-center gap-1.5">
-                    <FileCheck2 className="w-3.5 h-3.5 text-emerald-600" /> Digital KYC & Compliance
-                  </div>
+                <div className="p-3.5 rounded-xl border border-slate-200 space-y-1">
+                  <div className="font-bold text-slate-800 flex items-center gap-1.5"><FileCheck2 className="w-3.5 h-3.5 text-emerald-600" /> Digital KYC</div>
                   <div className="text-emerald-700 font-semibold">{selectedEmployee.kyc}</div>
-                  <div className="text-slate-500">Blood Group: {selectedEmployee.bloodGroup} • Emergency: {selectedEmployee.emergencyContact}</div>
                 </div>
-
-                <div className="p-3.5 rounded-xl border border-slate-200 space-y-2">
-                  <div className="font-bold text-slate-800 flex items-center gap-1.5">
-                    <Laptop className="w-3.5 h-3.5 text-indigo-600" /> Assigned IT Hardware & Access
-                  </div>
+                <div className="p-3.5 rounded-xl border border-slate-200 space-y-1">
+                  <div className="font-bold text-slate-800 flex items-center gap-1.5"><Laptop className="w-3.5 h-3.5 text-indigo-600" /> Assigned IT Assets</div>
                   <div className="text-slate-600">{selectedEmployee.assets}</div>
-                </div>
-
-                <div className="pt-2 flex gap-2">
-                  <button
-                    onClick={() => {
-                      setSelectedIdEmp(selectedEmployee);
-                      setSelectedEmployee(null);
-                      openHrmsModule('lifecycle');
-                    }}
-                    className="flex-1 py-2.5 bg-blue-700 text-white rounded-xl font-semibold hover:bg-blue-800"
-                  >
-                    Open Digital ID Card
-                  </button>
-                  <button
-                    onClick={() => {
-                      const slip = payslips.find((p) => p.empId === selectedEmployee.id) || payslips[0];
-                      setSelectedEmployee(null);
-                      if (slip) setPreviewPayslip(slip);
-                    }}
-                    className="flex-1 py-2.5 border border-slate-300 text-slate-800 rounded-xl font-semibold hover:bg-slate-50"
-                  >
-                    View Payslip PDF
-                  </button>
                 </div>
               </div>
             </motion.aside>
@@ -1843,7 +2027,7 @@ export default function App() {
         )}
       </AnimatePresence>
 
-      {/* ==================== PRINTABLE EMPLOYEE PAYSLIP PDF MODAL ==================== */}
+      {/* ==================== PAYSLIP PDF MODAL ==================== */}
       <AnimatePresence>
         {previewPayslip && (
           <motion.div
@@ -1863,22 +2047,18 @@ export default function App() {
                   <div>
                     <div className="text-lg font-extrabold text-blue-900">TIBE ALLIANZ PRIVATE LIMITED</div>
                     <div className="text-slate-500">Kopar Khairane, Navi Mumbai, Maharashtra</div>
-                    <div className="text-slate-500">PF Code: MH/THN/0094812 • PT Reg: 2799018241P</div>
                   </div>
                   <div className="text-right">
                     <div className="text-base font-bold text-slate-900">SALARY PAYSLIP</div>
                     <div className="font-semibold text-blue-700">{previewPayslip.payMonth}</div>
-                    <div className="text-slate-500">Paid Days: {previewPayslip.paidDays} / 31</div>
                   </div>
                 </div>
-
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 p-3 rounded-xl border">
-                  <div><div className="text-slate-400 text-[10px]">EMPLOYEE NAME</div><div className="font-bold">{previewPayslip.name}</div></div>
-                  <div><div className="text-slate-400 text-[10px]">EMP ID / DEPT</div><div className="font-bold">{previewPayslip.empId} • {previewPayslip.department}</div></div>
-                  <div><div className="text-slate-400 text-[10px]">PAN / UAN</div><div className="font-bold">{previewPayslip.pan} / {previewPayslip.uan}</div></div>
+                  <div><div className="text-slate-400 text-[10px]">EMPLOYEE</div><div className="font-bold">{previewPayslip.name}</div></div>
+                  <div><div className="text-slate-400 text-[10px]">EMP ID</div><div className="font-bold">{previewPayslip.empId}</div></div>
+                  <div><div className="text-slate-400 text-[10px]">PAN / UAN</div><div className="font-bold">{previewPayslip.pan}</div></div>
                   <div><div className="text-slate-400 text-[10px]">BANK A/C</div><div className="font-bold">{previewPayslip.bankAccount}</div></div>
                 </div>
-
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <table className="w-full text-left border border-slate-200">
                     <thead className="bg-emerald-50 text-emerald-900">
@@ -1886,45 +2066,30 @@ export default function App() {
                     </thead>
                     <tbody>
                       <tr><td className="p-2 border-b">Basic Salary</td><td className="p-2 border-b text-right">₹{previewPayslip.earnings.basic.toLocaleString('en-IN')}</td></tr>
-                      <tr><td className="p-2 border-b">House Rent Allowance (HRA)</td><td className="p-2 border-b text-right">₹{previewPayslip.earnings.hra.toLocaleString('en-IN')}</td></tr>
+                      <tr><td className="p-2 border-b">HRA</td><td className="p-2 border-b text-right">₹{previewPayslip.earnings.hra.toLocaleString('en-IN')}</td></tr>
                       <tr><td className="p-2 border-b">Special Allowance</td><td className="p-2 border-b text-right">₹{previewPayslip.earnings.specialAllowance.toLocaleString('en-IN')}</td></tr>
-                      <tr className="font-bold bg-slate-50">
-                        <td className="p-2">Gross Earnings</td>
-                        <td className="p-2 text-right">
-                          ₹{(previewPayslip.earnings.basic + previewPayslip.earnings.hra + previewPayslip.earnings.specialAllowance).toLocaleString('en-IN')}
-                        </td>
-                      </tr>
                     </tbody>
                   </table>
-
                   <table className="w-full text-left border border-slate-200">
                     <thead className="bg-rose-50 text-rose-900">
-                      <tr><th className="p-2 border-b">Statutory Deductions</th><th className="p-2 border-b text-right">Amount (₹)</th></tr>
+                      <tr><th className="p-2 border-b">Deductions</th><th className="p-2 border-b text-right">Amount (₹)</th></tr>
                     </thead>
                     <tbody>
-                      <tr><td className="p-2 border-b">Provident Fund (EPF 12%)</td><td className="p-2 border-b text-right">₹{previewPayslip.deductions.epf.toLocaleString('en-IN')}</td></tr>
-                      <tr><td className="p-2 border-b">Maharashtra Professional Tax</td><td className="p-2 border-b text-right">₹{previewPayslip.deductions.professionalTax.toLocaleString('en-IN')}</td></tr>
-                      <tr><td className="p-2 border-b">Income Tax (TDS)</td><td className="p-2 border-b text-right">₹{previewPayslip.deductions.tds.toLocaleString('en-IN')}</td></tr>
-                      <tr className="font-bold bg-slate-50">
-                        <td className="p-2">Total Deductions</td>
-                        <td className="p-2 text-right">
-                          ₹{(previewPayslip.deductions.epf + previewPayslip.deductions.professionalTax + previewPayslip.deductions.tds).toLocaleString('en-IN')}
-                        </td>
-                      </tr>
+                      <tr><td className="p-2 border-b">EPF (12%)</td><td className="p-2 border-b text-right">₹{previewPayslip.deductions.epf.toLocaleString('en-IN')}</td></tr>
+                      <tr><td className="p-2 border-b">Professional Tax</td><td className="p-2 border-b text-right">₹{previewPayslip.deductions.professionalTax.toLocaleString('en-IN')}</td></tr>
+                      <tr><td className="p-2 border-b">TDS</td><td className="p-2 border-b text-right">₹{previewPayslip.deductions.tds.toLocaleString('en-IN')}</td></tr>
                     </tbody>
                   </table>
                 </div>
-
                 <div className="p-3.5 bg-blue-900 text-white rounded-xl flex items-center justify-between">
-                  <span className="font-semibold">NET SALARY PAYABLE (CREDITED VIA NEFT)</span>
+                  <span className="font-semibold">NET SALARY PAYABLE</span>
                   <span className="text-lg font-extrabold">₹{previewPayslip.netPay.toLocaleString('en-IN')}</span>
                 </div>
               </div>
-
               <div className="flex justify-end gap-2 pt-2 border-t">
                 <button onClick={() => setPreviewPayslip(null)} className="px-3 py-1.5 text-xs border rounded-xl">Close</button>
                 <button onClick={() => window.print()} className="px-4 py-1.5 text-xs font-semibold bg-blue-700 text-white rounded-xl flex items-center gap-1.5">
-                  <Printer className="w-3.5 h-3.5" /> Print / Save Payslip PDF
+                  <Printer className="w-3.5 h-3.5" /> Print / Save PDF
                 </button>
               </div>
             </motion.div>
@@ -1932,7 +2097,7 @@ export default function App() {
         )}
       </AnimatePresence>
 
-      {/* ==================== HR LETTER PREVIEW MODAL ==================== */}
+      {/* ==================== HR LETTER MODAL ==================== */}
       <AnimatePresence>
         {previewLetter && (
           <motion.div
@@ -1948,20 +2113,14 @@ export default function App() {
               className="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl text-xs"
             >
               <div id="printable-invoice" className="space-y-3">
-                <div className="border-b pb-3 flex justify-between items-center">
-                  <div>
-                    <div className="text-base font-extrabold text-blue-900">TIBE ALLIANZ PRIVATE LIMITED</div>
-                    <div className="text-slate-500">Ref: {previewLetter.id} • Issued: {previewLetter.issuedDate}</div>
-                  </div>
+                <div className="border-b pb-3">
+                  <div className="text-base font-extrabold text-blue-900">TIBE ALLIANZ PRIVATE LIMITED</div>
+                  <div className="text-slate-500">Ref: {previewLetter.id} • Issued: {previewLetter.issuedDate}</div>
                 </div>
-                <div className="space-y-2.5 leading-relaxed text-slate-700">
-                  <div className="font-bold text-sm text-slate-900 underline">{previewLetter.title}</div>
-                  <p>Dear <b>{previewLetter.employee}</b>,</p>
-                  <p>
-                    This official HR document is issued by <b>TIBE Allianz Private Limited</b> confirming your role, compensation terms, and statutory compliance records in our PeopleOS portal.
-                  </p>
-                  <p className="pt-3 font-semibold text-slate-900">Authorized Signatory — Human Resources, TIBE Allianz</p>
-                </div>
+                <div className="font-bold text-sm text-slate-900 underline">{previewLetter.title}</div>
+                <p>Dear <b>{previewLetter.employee}</b>,</p>
+                <p>This official document is issued by <b>TIBE Allianz Private Limited</b> confirming your employment and statutory compliance details.</p>
+                <p className="pt-3 font-semibold text-slate-900">Authorized Signatory — HR Department, TIBE Allianz</p>
               </div>
               <div className="flex justify-end gap-2 pt-2 border-t">
                 <button onClick={() => setPreviewLetter(null)} className="px-3 py-1.5 border rounded-xl">Close</button>
@@ -1972,7 +2131,7 @@ export default function App() {
         )}
       </AnimatePresence>
 
-      {/* ==================== ACTION MODALS (GEO-FENCE, LEAVE, CLAIM) ==================== */}
+      {/* ==================== ACTION MODALS (ONBOARDING, GEO-FENCE, LEAVE, CLAIM) ==================== */}
       <AnimatePresence>
         {activeModal && (
           <motion.div
@@ -1987,6 +2146,87 @@ export default function App() {
               exit={{ scale: 0.94, opacity: 0 }}
               className="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl"
             >
+              {activeModal === 'newOnboard' && (
+                <form onSubmit={handleCreateOnboarding} className="space-y-3 text-xs">
+                  <div className="flex justify-between items-center border-b pb-2">
+                    <h3 className="font-bold text-sm">Onboard New Joiner</h3>
+                    <button type="button" onClick={() => setActiveModal(null)}><X className="w-4 h-4 text-slate-400" /></button>
+                  </div>
+                  <div>
+                    <label className="font-semibold block mb-1">Candidate Full Name</label>
+                    <input
+                      required
+                      type="text"
+                      placeholder="e.g., Riya Kulkarni"
+                      value={newOnboard.name}
+                      onChange={(e) => setNewOnboard({ ...newOnboard, name: e.target.value })}
+                      className="w-full p-2 border rounded-xl"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="font-semibold block mb-1">Designation / Role</label>
+                      <input
+                        required
+                        type="text"
+                        placeholder="e.g., React Developer"
+                        value={newOnboard.role}
+                        onChange={(e) => setNewOnboard({ ...newOnboard, role: e.target.value })}
+                        className="w-full p-2 border rounded-xl"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-semibold block mb-1">Department</label>
+                      <select
+                        value={newOnboard.dept}
+                        onChange={(e) => setNewOnboard({ ...newOnboard, dept: e.target.value })}
+                        className="w-full p-2 border rounded-xl"
+                      >
+                        <option value="Engineering">Engineering</option>
+                        <option value="Human Resources">Human Resources</option>
+                        <option value="Sales & Operations">Sales & Operations</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="font-semibold block mb-1">Joining Date</label>
+                      <input
+                        type="text"
+                        value={newOnboard.joiningDate}
+                        onChange={(e) => setNewOnboard({ ...newOnboard, joiningDate: e.target.value })}
+                        className="w-full p-2 border rounded-xl"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-semibold block mb-1">Work Mode</label>
+                      <select
+                        value={newOnboard.workMode}
+                        onChange={(e) => setNewOnboard({ ...newOnboard, workMode: e.target.value })}
+                        className="w-full p-2 border rounded-xl"
+                      >
+                        <option value="Office Wi-Fi (Hybrid)">Office Wi-Fi (Hybrid)</option>
+                        <option value="Office Wi-Fi">Office Wi-Fi</option>
+                        <option value="Field Geofence">Field Geofence</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div>
+                    <label className="font-semibold block mb-1">IT Assets & Access Kit</label>
+                    <input
+                      type="text"
+                      value={newOnboard.assets}
+                      onChange={(e) => setNewOnboard({ ...newOnboard, assets: e.target.value })}
+                      className="w-full p-2 border rounded-xl"
+                    />
+                  </div>
+                  <div className="flex justify-end gap-2 pt-2">
+                    <button type="button" onClick={() => setActiveModal(null)} className="px-3 py-1.5 border rounded-xl">Cancel</button>
+                    <button type="submit" className="px-4 py-1.5 font-semibold bg-blue-700 text-white rounded-xl">Start Onboarding</button>
+                  </div>
+                </form>
+              )}
+
               {activeModal === 'newGeo' && (
                 <form onSubmit={handleAddGeoPolicy} className="space-y-3 text-xs">
                   <div className="flex justify-between items-center border-b pb-2">
@@ -1994,62 +2234,22 @@ export default function App() {
                     <button type="button" onClick={() => setActiveModal(null)}><X className="w-4 h-4 text-slate-400" /></button>
                   </div>
                   <div>
-                    <label className="font-semibold block mb-1">Office / Client Location Name</label>
-                    <input
-                      required
-                      type="text"
-                      value={newGeo.locationName}
-                      onChange={(e) => setNewGeo({ ...newGeo, locationName: e.target.value })}
-                      className="w-full p-2 border rounded-xl"
-                    />
+                    <label className="font-semibold block mb-1">Location Name</label>
+                    <input required type="text" value={newGeo.locationName} onChange={(e) => setNewGeo({ ...newGeo, locationName: e.target.value })} className="w-full p-2 border rounded-xl" />
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="font-semibold block mb-1">City / Area</label>
-                      <input
-                        type="text"
-                        value={newGeo.city}
-                        onChange={(e) => setNewGeo({ ...newGeo, city: e.target.value })}
-                        className="w-full p-2 border rounded-xl"
-                      />
+                      <label className="font-semibold block mb-1">City</label>
+                      <input type="text" value={newGeo.city} onChange={(e) => setNewGeo({ ...newGeo, city: e.target.value })} className="w-full p-2 border rounded-xl" />
                     </div>
                     <div>
-                      <label className="font-semibold block mb-1">Geo-Fence Radius (meters)</label>
-                      <input
-                        type="number"
-                        min={50}
-                        max={1000}
-                        value={newGeo.radiusMeters}
-                        onChange={(e) => setNewGeo({ ...newGeo, radiusMeters: e.target.value })}
-                        className="w-full p-2 border rounded-xl"
-                      />
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <label className="font-semibold block mb-1">Max WFH Days / Week</label>
-                      <input
-                        type="number"
-                        min={0}
-                        max={5}
-                        value={newGeo.wfhWeeklyLimit}
-                        onChange={(e) => setNewGeo({ ...newGeo, wfhWeeklyLimit: e.target.value })}
-                        className="w-full p-2 border rounded-xl"
-                      />
-                    </div>
-                    <div className="flex items-center gap-2 pt-5">
-                      <input
-                        id="selfieChk"
-                        type="checkbox"
-                        checked={newGeo.selfieRequired}
-                        onChange={(e) => setNewGeo({ ...newGeo, selfieRequired: e.target.checked })}
-                      />
-                      <label htmlFor="selfieChk" className="font-semibold">Require Selfie Clock-In</label>
+                      <label className="font-semibold block mb-1">Radius (meters)</label>
+                      <input type="number" value={newGeo.radiusMeters} onChange={(e) => setNewGeo({ ...newGeo, radiusMeters: e.target.value })} className="w-full p-2 border rounded-xl" />
                     </div>
                   </div>
                   <div className="flex justify-end gap-2 pt-2">
                     <button type="button" onClick={() => setActiveModal(null)} className="px-3 py-1.5 border rounded-xl">Cancel</button>
-                    <button type="submit" className="px-4 py-1.5 font-semibold bg-blue-700 text-white rounded-xl">Save Geo-Fence</button>
+                    <button type="submit" className="px-4 py-1.5 font-semibold bg-blue-700 text-white rounded-xl">Save Zone</button>
                   </div>
                 </form>
               )}
@@ -2057,41 +2257,25 @@ export default function App() {
               {activeModal === 'applyLeave' && (
                 <form onSubmit={handleApplyLeave} className="space-y-3 text-xs">
                   <div className="flex justify-between items-center border-b pb-2">
-                    <h3 className="font-bold text-sm">Apply for Leave (HRMS Self-Service)</h3>
+                    <h3 className="font-bold text-sm">Apply for Leave</h3>
                     <button type="button" onClick={() => setActiveModal(null)}><X className="w-4 h-4 text-slate-400" /></button>
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <div>
                       <label className="font-semibold block mb-1">Leave Type</label>
-                      <select
-                        value={leaveForm.type}
-                        onChange={(e) => setLeaveForm({ ...leaveForm, type: e.target.value })}
-                        className="w-full p-2 border rounded-xl"
-                      >
+                      <select value={leaveForm.type} onChange={(e) => setLeaveForm({ ...leaveForm, type: e.target.value })} className="w-full p-2 border rounded-xl">
                         <option value="CL">Casual Leave (CL)</option>
                         <option value="PL">Privilege Leave (PL)</option>
                       </select>
                     </div>
                     <div>
-                      <label className="font-semibold block mb-1">Number of Days</label>
-                      <input
-                        type="number"
-                        min={1}
-                        max={5}
-                        value={leaveForm.days}
-                        onChange={(e) => setLeaveForm({ ...leaveForm, days: e.target.value })}
-                        className="w-full p-2 border rounded-xl"
-                      />
+                      <label className="font-semibold block mb-1">Days</label>
+                      <input type="number" min={1} max={5} value={leaveForm.days} onChange={(e) => setLeaveForm({ ...leaveForm, days: e.target.value })} className="w-full p-2 border rounded-xl" />
                     </div>
                   </div>
                   <div>
                     <label className="font-semibold block mb-1">Reason</label>
-                    <input
-                      type="text"
-                      value={leaveForm.reason}
-                      onChange={(e) => setLeaveForm({ ...leaveForm, reason: e.target.value })}
-                      className="w-full p-2 border rounded-xl"
-                    />
+                    <input type="text" value={leaveForm.reason} onChange={(e) => setLeaveForm({ ...leaveForm, reason: e.target.value })} className="w-full p-2 border rounded-xl" />
                   </div>
                   <div className="flex justify-end gap-2 pt-2">
                     <button type="button" onClick={() => setActiveModal(null)} className="px-3 py-1.5 border rounded-xl">Cancel</button>
@@ -2103,44 +2287,28 @@ export default function App() {
               {activeModal === 'submitClaim' && (
                 <form onSubmit={handleSubmitClaim} className="space-y-3 text-xs">
                   <div className="flex justify-between items-center border-b pb-2">
-                    <h3 className="font-bold text-sm">Submit GL-Coded Expense Claim</h3>
+                    <h3 className="font-bold text-sm">Submit Expense Claim</h3>
                     <button type="button" onClick={() => setActiveModal(null)}><X className="w-4 h-4 text-slate-400" /></button>
                   </div>
                   <div>
-                    <label className="font-semibold block mb-1">Expense Category (GL Code)</label>
-                    <select
-                      value={claimForm.category}
-                      onChange={(e) => setClaimForm({ ...claimForm, category: e.target.value })}
-                      className="w-full p-2 border rounded-xl"
-                    >
+                    <label className="font-semibold block mb-1">Category</label>
+                    <select value={claimForm.category} onChange={(e) => setClaimForm({ ...claimForm, category: e.target.value })} className="w-full p-2 border rounded-xl">
                       {(INITIAL_DATA.expenseCategories || []).map((cat) => (
-                        <option key={cat.code} value={cat.code}>
-                          {cat.code} — {cat.name} (Limit: ₹{cat.dailyLimit})
-                        </option>
+                        <option key={cat.code} value={cat.code}>{cat.code} — {cat.name}</option>
                       ))}
                     </select>
                   </div>
                   <div>
-                    <label className="font-semibold block mb-1">Expense Description & Bill Ref</label>
-                    <input
-                      type="text"
-                      value={claimForm.desc}
-                      onChange={(e) => setClaimForm({ ...claimForm, desc: e.target.value })}
-                      className="w-full p-2 border rounded-xl"
-                    />
+                    <label className="font-semibold block mb-1">Description</label>
+                    <input type="text" value={claimForm.desc} onChange={(e) => setClaimForm({ ...claimForm, desc: e.target.value })} className="w-full p-2 border rounded-xl" />
                   </div>
                   <div>
-                    <label className="font-semibold block mb-1">Claim Amount (₹)</label>
-                    <input
-                      type="number"
-                      value={claimForm.amt}
-                      onChange={(e) => setClaimForm({ ...claimForm, amt: e.target.value })}
-                      className="w-full p-2 border rounded-xl"
-                    />
+                    <label className="font-semibold block mb-1">Amount (₹)</label>
+                    <input type="number" value={claimForm.amt} onChange={(e) => setClaimForm({ ...claimForm, amt: e.target.value })} className="w-full p-2 border rounded-xl" />
                   </div>
                   <div className="flex justify-end gap-2 pt-2">
                     <button type="button" onClick={() => setActiveModal(null)} className="px-3 py-1.5 border rounded-xl">Cancel</button>
-                    <button type="submit" className="px-4 py-1.5 font-semibold bg-amber-600 text-white rounded-xl">Submit & Sync</button>
+                    <button type="submit" className="px-4 py-1.5 font-semibold bg-amber-600 text-white rounded-xl">Submit Claim</button>
                   </div>
                 </form>
               )}
@@ -2149,7 +2317,7 @@ export default function App() {
         )}
       </AnimatePresence>
 
-      {/* ==================== FLOATING TOAST NOTIFICATION ==================== */}
+      {/* ==================== TOAST NOTIFICATION ==================== */}
       <AnimatePresence>
         {toastMsg && (
           <motion.div
