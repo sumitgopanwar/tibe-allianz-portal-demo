@@ -1,152 +1,143 @@
-import { motion } from 'framer-motion';
-import {
-  Wand2,
-  Cake,
-  Heart,
-  Award,
-  Send,
-} from 'lucide-react';
-import { cardSpring } from '../../animations';
+import React, { useState, useMemo } from 'react';
+import { Cake, Heart, Award, Wand2, Send, X } from 'lucide-react';
 import { usePortal } from '../../context/PortalContext';
 
 export default function EventsTab() {
-  const {
-    setSubTab,
-    isEmployeeMode,
-    wishedIds,
-    setProfileSectionTab,
-    celebrationsList,
-    urgentCelebrations,
-    openAiWishModal,
-  } = usePortal();
+  const { employees, wishedIds, sendCelebrationWish } = usePortal();
+  const [composer, setComposer] = useState(null);
+
+  const events = useMemo(() => {
+    const list = [];
+    employees.forEach((emp) => {
+      if (emp.dob) {
+        const isUpcoming = emp.dob.slice(5) === '12-09' || emp.dob.slice(5) === '12-08';
+        list.push({
+          uid: `${emp.empId}-dob`,
+          name: emp.name,
+          dept: emp.department,
+          type: 'Birthday',
+          date: emp.dob,
+          timing: isUpcoming ? 'Tomorrow (09 Dec)' : emp.dob,
+          urgent: isUpcoming,
+        });
+      }
+      if (emp.marriageAnniversary) {
+        const isUpcoming = emp.marriageAnniversary.slice(5) === '12-09' || emp.marriageAnniversary.slice(5) === '12-08';
+        list.push({
+          uid: `${emp.empId}-marr`,
+          name: emp.name,
+          dept: emp.department,
+          type: 'Marriage Anniversary',
+          date: emp.marriageAnniversary,
+          timing: isUpcoming ? 'Tomorrow (09 Dec)' : emp.marriageAnniversary,
+          urgent: isUpcoming,
+        });
+      }
+      if (emp.joiningDate) {
+        const isUpcoming = emp.joiningDate.slice(5) === '12-09' || emp.joiningDate.slice(5) === '12-08';
+        list.push({
+          uid: `${emp.empId}-work`,
+          name: emp.name,
+          dept: emp.department,
+          type: 'Work Anniversary',
+          date: emp.joiningDate,
+          timing: isUpcoming ? 'Tomorrow (09 Dec)' : emp.joiningDate,
+          urgent: isUpcoming,
+        });
+      }
+    });
+    return list.sort((a, b) => Number(b.urgent) - Number(a.urgent));
+  }, [employees]);
+
+  const openWishModal = (ev) => {
+    const template =
+      ev.type === 'Birthday'
+        ? `Warmest Birthday wishes, ${ev.name}! Wishing you great health, happiness, and continued success at TIBE Allianz.`
+        : ev.type === 'Marriage Anniversary'
+        ? `Happy Marriage Anniversary, ${ev.name}! Wishing you and your spouse a lifetime of joy and togetherness from the TIBE Allianz family.`
+        : `Congratulations on your Work Anniversary, ${ev.name}! Thank you for your dedication and impact at TIBE Allianz.`;
+    setComposer({ ev, message: template });
+  };
 
   return (
-    <>
-                  <div className="space-y-6">
-                    {/* Urgent Celebration Notifications Spotlight */}
-                    <div className="bg-gradient-to-r from-pink-50 via-rose-50 to-amber-50 border border-pink-200 p-5 rounded-2xl shadow-xs space-y-4">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                          <span className="text-[10px] font-extrabold uppercase tracking-wider bg-gradient-to-r from-pink-600 to-rose-600 text-white px-3 py-0.5 rounded-full">
-                            Automatic Celebration Alerts • Tomorrow (08 Dec 2026)
-                          </span>
-                          <h2 className="text-base font-extrabold text-slate-900 mt-1.5">
-                            Birthdays, Marriage Anniversaries & Work Anniversaries — Send 1-Click AI Wishes
-                          </h2>
-                        </div>
-                        {isEmployeeMode && (
-                          <button
-                            onClick={() => {
-                              setProfileSectionTab('personal');
-                              setSubTab('profile');
-                            }}
-                            className="px-3.5 py-2 bg-white border border-pink-300 text-pink-800 rounded-xl text-xs font-bold hover:bg-pink-100"
-                          >
-                            Edit My DOB & Marriage Anniversary →
-                          </button>
-                        )}
-                      </div>
+    <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs space-y-4">
+      <div>
+        <h2 className="text-base font-extrabold text-slate-900">
+          Employee Events & Celebrations (Birthdays, Marriage & Work Anniversaries)
+        </h2>
+        <p className="text-xs text-slate-500">Automatic celebration reminders with 1-click AI wishes</p>
+      </div>
 
-                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 text-xs">
-                        {urgentCelebrations.map((ev) => {
-                          const wished = wishedIds.includes(ev.uid);
-                          return (
-                            <motion.div
-                              key={ev.uid}
-                              {...cardSpring}
-                              className="bg-white p-4 rounded-2xl border border-pink-200 shadow-xs flex flex-col justify-between gap-3"
-                            >
-                              <div className="flex items-start justify-between gap-2">
-                                <div>
-                                  <span
-                                    className={`text-[10px] font-extrabold px-2.5 py-0.5 rounded-full inline-flex items-center gap-1 ${
-                                      ev.type === 'Birthday'
-                                        ? 'bg-amber-100 text-amber-800'
-                                        : ev.type === 'Marriage Anniversary'
-                                        ? 'bg-pink-100 text-pink-800'
-                                        : 'bg-blue-100 text-blue-800'
-                                    }`}
-                                  >
-                                    {ev.type === 'Birthday' && <Cake className="w-3 h-3" />}
-                                    {ev.type === 'Marriage Anniversary' && <Heart className="w-3 h-3" />}
-                                    {ev.type === 'Work Anniversary' && <Award className="w-3 h-3" />}
-                                    {ev.type}
-                                  </span>
-                                  <div className="text-sm font-extrabold text-slate-900 mt-1.5">{ev.name}</div>
-                                  <div className="text-slate-500">{ev.role} • {ev.dept}</div>
-                                </div>
-                                <span className="text-[10px] font-extrabold bg-pink-600 text-white px-2 py-1 rounded-lg shrink-0">
-                                  {ev.timing}
-                                </span>
-                              </div>
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-xs">
+          <thead>
+            <tr className="bg-slate-50 text-slate-600 border-b">
+              <th className="p-3">Employee</th>
+              <th className="p-3">Department</th>
+              <th className="p-3">Celebration Type</th>
+              <th className="p-3">Schedule</th>
+              <th className="p-3 text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {events.map((ev) => {
+              const wished = wishedIds.includes(ev.uid);
+              return (
+                <tr key={ev.uid} className={ev.urgent ? 'bg-pink-50/50' : 'hover:bg-slate-50'}>
+                  <td className="p-3 font-bold text-slate-900">{ev.name}</td>
+                  <td className="p-3 text-slate-600">{ev.dept}</td>
+                  <td className="p-3 font-semibold flex items-center gap-1.5">
+                    {ev.type === 'Birthday' && <Cake className="w-3.5 h-3.5 text-amber-600" />}
+                    {ev.type === 'Marriage Anniversary' && <Heart className="w-3.5 h-3.5 text-pink-600" />}
+                    {ev.type === 'Work Anniversary' && <Award className="w-3.5 h-3.5 text-blue-600" />}
+                    <span>{ev.type}</span>
+                  </td>
+                  <td className="p-3">
+                    <span className={`px-2 py-0.5 rounded font-bold ${ev.urgent ? 'bg-pink-600 text-white' : 'bg-slate-100 text-slate-700'}`}>
+                      {ev.timing}
+                    </span>
+                  </td>
+                  <td className="p-3 text-right">
+                    <button
+                      onClick={() => openWishModal(ev)}
+                      className={`px-3 py-1 rounded-lg font-bold inline-flex items-center gap-1 ${
+                        wished ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-700 text-white hover:bg-blue-800'
+                      }`}
+                    >
+                      <Wand2 className="w-3 h-3" /> {wished ? 'Wished ✓' : 'AI Wish'}
+                    </button>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
 
-                              <div className="flex items-center justify-between pt-2 border-t border-slate-100">
-                                <span className="font-semibold text-slate-600">{ev.yearsLabel || ev.dateStr}</span>
-                                <button
-                                  onClick={() => openAiWishModal(ev)}
-                                  className={`px-3 py-1.5 rounded-xl font-bold flex items-center gap-1 transition ${
-                                    wished
-                                      ? 'bg-emerald-100 text-emerald-800'
-                                      : 'bg-gradient-to-r from-blue-700 to-indigo-600 text-white hover:opacity-95'
-                                  }`}
-                                >
-                                  <Wand2 className="w-3 h-3" />
-                                  <span>{wished ? 'Wished ✓' : 'AI Wish & SMS'}</span>
-                                </button>
-                              </div>
-                            </motion.div>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    {/* Full Company Events Calendar Table */}
-                    <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs overflow-x-auto">
-                      <h3 className="text-sm font-bold text-slate-900 mb-3">
-                        Complete Celebration Calendar ({celebrationsList.length} Milestones Synced)
-                      </h3>
-                      <table className="w-full text-left text-xs">
-                        <thead>
-                          <tr className="bg-slate-100 text-slate-600 border-b">
-                            <th className="p-2.5">Employee</th>
-                            <th className="p-2.5">Department</th>
-                            <th className="p-2.5">Celebration Type</th>
-                            <th className="p-2.5">Date & Milestone</th>
-                            <th className="p-2.5">Notification Window</th>
-                            <th className="p-2.5">Action</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100">
-                          {celebrationsList.slice(0, 18).map((ev) => {
-                            const wished = wishedIds.includes(ev.uid);
-                            return (
-                              <tr key={ev.uid} className={ev.isUrgent ? 'bg-pink-50/40' : 'hover:bg-slate-50'}>
-                                <td className="p-2.5 font-bold text-slate-900">{ev.name}</td>
-                                <td className="p-2.5 text-slate-600">{ev.dept}</td>
-                                <td className="p-2.5 font-semibold">{ev.type}</td>
-                                <td className="p-2.5">{ev.dateStr} {ev.yearsLabel && `(${ev.yearsLabel})`}</td>
-                                <td className="p-2.5">
-                                  <span className={`px-2 py-0.5 rounded font-bold ${ev.isUrgent ? 'bg-pink-600 text-white' : 'bg-slate-100 text-slate-700'}`}>
-                                    {ev.timing}
-                                  </span>
-                                </td>
-                                <td className="p-2.5">
-                                  <button
-                                    onClick={() => openAiWishModal(ev)}
-                                    className={`px-2.5 py-1 rounded-lg font-bold ${
-                                      wished ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-50 text-blue-700 hover:bg-blue-100'
-                                    }`}
-                                  >
-                                    {wished ? 'Wished ✓' : 'Send Wish'}
-                                  </button>
-                                </td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-    </>
+      {composer && (
+        <div className="fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              sendCelebrationWish(composer.ev.uid, composer.ev.name);
+              setComposer(null);
+            }}
+            className="bg-white rounded-2xl max-w-md w-full p-5 space-y-3 text-xs shadow-xl"
+          >
+            <div className="flex justify-between items-center border-b pb-2">
+              <h3 className="font-bold text-sm text-pink-700">AI {composer.ev.type} Wish — {composer.ev.name}</h3>
+              <button type="button" onClick={() => setComposer(null)}><X className="w-4 h-4" /></button>
+            </div>
+            <textarea rows={3} value={composer.message} onChange={(e) => setComposer({ ...composer, message: e.target.value })} className="w-full p-2.5 border rounded-xl" />
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setComposer(null)} className="px-3 py-1.5 border rounded-xl">Cancel</button>
+              <button type="submit" className="px-4 py-1.5 bg-pink-600 text-white rounded-xl font-bold flex items-center gap-1">
+                <Send className="w-3.5 h-3.5" /> Send Wish
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+    </div>
   );
 }

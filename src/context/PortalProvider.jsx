@@ -1,906 +1,1262 @@
-import { useState, useMemo } from 'react';
-import {
-  Send,
-} from 'lucide-react';
-import { HRM_ADMIN_TABS, HRM_EMPLOYEE_TABS, CRM_TABS, ACCOUNTS_TABS } from '../constants/tabs';
-import { computeCelebrations } from '../utils/celebrations';
-import { useSafePersistentState } from '../hooks/usePersistentState';
-import { GROUP_COMPANIES, TEST_ACCOUNTS, LOAN_POLICIES, AI_SUGGESTIONS, INITIAL_DATA } from '../data/mockData';
+import React, { useState, useMemo, useEffect } from 'react';
 import { PortalContext } from './PortalContext';
+import { CRM_PIPELINE_STAGES, STAGE_DEPARTMENT_MAP, LOAN_POLICIES } from '../constants/tabs';
+
+const DEFAULT_EMPLOYEES = [
+  {
+    id: 'ADM-01', loginId: 'ADM-01', empId: 'ADM-01', name: 'Gaurav Sir', title: 'Super Admin / Director',
+    department: 'Management', team: 'Executive Leadership Board', employmentType: 'Full-Time', experience: '11.5 Yrs',
+    hourlyRate: 1200, monthlySalary: 150000, initials: 'GS', isAdminOrHr: true,
+    phone: '+91 98210 33412', email: 'gaurav@tibeallianz.com', address: 'Sector 14, Sanpada, Navi Mumbai',
+    dob: '1988-06-15', marriageAnniversary: '2016-12-09', joiningDate: '2018-04-01', bloodGroup: 'O+',
+    workingDays: 'Mon – Sat', weeklyOff: 'Sunday', halfDay: 'Saturday',
+    statutoryFlags: { epf: true, esi: false, pt: true, tds: true },
+    leaveBalances: { sick: 7, casual: 8, earned: 18, compOff: 2, event: 2, paid: 37, lop: 0 },
+  },
+  {
+    id: 'HR-01', loginId: 'HR-01', empId: 'HR-01', name: 'Ananya Sharma', title: 'HR Manager',
+    department: 'HR Department', team: 'PeopleOS & Talent Ops', employmentType: 'Full-Time', experience: '6.0 Yrs',
+    hourlyRate: 650, monthlySalary: 72000, initials: 'AS', isAdminOrHr: true,
+    phone: '+91 98331 55019', email: 'ananya.hr@tibeallianz.com', address: 'Sector 19, Kharghar, Navi Mumbai',
+    dob: '1994-05-10', marriageAnniversary: '2020-11-22', joiningDate: '2023-03-01', bloodGroup: 'AB+',
+    workingDays: 'Mon – Sat', weeklyOff: 'Sunday', halfDay: 'Saturday',
+    statutoryFlags: { epf: true, esi: false, pt: true, tds: true },
+    leaveBalances: { sick: 6, casual: 7, earned: 15, compOff: 1, event: 2, paid: 31, lop: 0 },
+  },
+  {
+    id: 'SLS-01', loginId: 'SLS-01', empId: 'SLS-01', name: 'Rohit Verma', title: 'Sales Head',
+    department: 'Sales Department', team: 'Enterprise B2B Sales & Pre-Sales', employmentType: 'Full-Time', experience: '7.8 Yrs',
+    hourlyRate: 700, monthlySalary: 78000, initials: 'RV', isAdminOrHr: true,
+    phone: '+91 99204 61822', email: 'rohit.sales@tibeallianz.com', address: 'Powai, Mumbai',
+    dob: '1993-09-18', marriageAnniversary: '2021-02-14', joiningDate: '2022-08-10', bloodGroup: 'B+',
+    workingDays: 'Mon – Sat', weeklyOff: 'Sunday', halfDay: 'Saturday',
+    statutoryFlags: { epf: true, esi: false, pt: true, tds: true },
+    leaveBalances: { sick: 6, casual: 7, earned: 14, compOff: 2, event: 2, paid: 31, lop: 0 },
+  },
+  {
+    id: 'FIN-01', loginId: 'FIN-01', empId: 'FIN-01', name: 'Priya Nair', title: 'Accounts Manager',
+    department: 'Accounts Department', team: 'Finance, GST & Payroll', employmentType: 'Full-Time', experience: '7.2 Yrs',
+    hourlyRate: 750, monthlySalary: 80000, initials: 'PN', isAdminOrHr: true,
+    phone: '+91 98209 55110', email: 'priya.accounts@tibeallianz.com', address: 'Sector 11, CBD Belapur, Navi Mumbai',
+    dob: '1992-11-02', marriageAnniversary: '2019-04-20', joiningDate: '2022-01-15', bloodGroup: 'A-',
+    workingDays: 'Mon – Sat', weeklyOff: 'Sunday', halfDay: 'Saturday',
+    statutoryFlags: { epf: true, esi: false, pt: true, tds: true },
+    leaveBalances: { sick: 6, casual: 7, earned: 16, compOff: 1, event: 2, paid: 32, lop: 0 },
+  },
+  {
+    id: 'EMP-101', loginId: 'EMP-101', empId: 'EMP-101', name: 'Sumit Gopanwar', title: 'IT Developer Intern',
+    department: 'IT Department', team: 'Core HRMS & ERP Web Squad', employmentType: 'Internship (Full-Time)', experience: '0.8 Yrs',
+    hourlyRate: 350, monthlySalary: 25000, initials: 'SG', isAdminOrHr: false,
+    phone: '+91 98201 44120', email: 'sumit.gopanwar@tibeallianz.com', address: 'Room No. 471, Sector 18, Kopar Khairane, Navi Mumbai',
+    dob: '2002-08-24', marriageAnniversary: '', joiningDate: '2026-11-15', bloodGroup: 'O+',
+    workingDays: 'Mon – Sat', weeklyOff: 'Sunday', halfDay: 'Saturday',
+    statutoryFlags: { epf: false, esi: false, pt: false, tds: false },
+    leaveBalances: { sick: 5, casual: 6, earned: 5, compOff: 2, event: 1, paid: 19, lop: 0 },
+  },
+  {
+    id: 'EMP-102', loginId: 'EMP-102', empId: 'EMP-102', name: 'Divya Devre', title: 'IT Developer Intern',
+    department: 'IT Department', team: 'Core HRMS & ERP Web Squad', employmentType: 'Internship (Full-Time)', experience: '0.5 Yrs',
+    hourlyRate: 350, monthlySalary: 25000, initials: 'DD', isAdminOrHr: false,
+    phone: '+91 98192 77310', email: 'divya.devre@tibeallianz.com', address: 'Sector 12, Vashi, Navi Mumbai',
+    dob: '2003-04-14', marriageAnniversary: '', joiningDate: '2026-11-18', bloodGroup: 'B+',
+    workingDays: 'Mon – Sat', weeklyOff: 'Sunday', halfDay: 'Saturday',
+    statutoryFlags: { epf: false, esi: false, pt: false, tds: false },
+    leaveBalances: { sick: 4, casual: 6, earned: 4, compOff: 1, event: 1, paid: 16, lop: 0 },
+  },
+  {
+    id: 'EMP-103', loginId: 'EMP-103', empId: 'EMP-103', name: 'Urmil Ruia', title: 'IT Developer Intern',
+    department: 'IT Department', team: 'Core HRMS & ERP Web Squad', employmentType: 'Internship (Full-Time)', experience: '0.5 Yrs',
+    hourlyRate: 350, monthlySalary: 25000, initials: 'UR', isAdminOrHr: false,
+    phone: '+91 97690 22198', email: 'urmil.ruia@tibeallianz.com', address: 'Sector 20, Nerul West, Navi Mumbai',
+    dob: '2002-12-09', marriageAnniversary: '', joiningDate: '2026-11-18', bloodGroup: 'A+',
+    workingDays: 'Mon – Sat', weeklyOff: 'Sunday', halfDay: 'Saturday',
+    statutoryFlags: { epf: false, esi: false, pt: false, tds: false },
+    leaveBalances: { sick: 4, casual: 5, earned: 4, compOff: 1, event: 1, paid: 15, lop: 1 },
+  },
+  {
+    id: 'EMP-104', loginId: 'EMP-104', empId: 'EMP-104', name: 'Rohan Kulkarni', title: 'Field Visit & Operations Exec',
+    department: 'Field Operations', team: 'MMR Client Visit & Demo Squad', employmentType: 'Full-Time', experience: '4.5 Yrs',
+    hourlyRate: 500, monthlySalary: 58000, initials: 'RK', isAdminOrHr: false,
+    phone: '+91 98192 77310', email: 'rohan.kulkarni@tibeallianz.com', address: 'Room No. 471, Sector 18, Kopar Khairane, Navi Mumbai',
+    dob: '1995-12-09', marriageAnniversary: '2021-12-11', joiningDate: '2023-12-09', bloodGroup: 'B+',
+    workingDays: 'Mon – Sat', weeklyOff: 'Sunday', halfDay: 'None (Field Shift)',
+    statutoryFlags: { epf: true, esi: false, pt: true, tds: true },
+    leaveBalances: { sick: 5, casual: 6, earned: 12, compOff: 3, event: 2, paid: 28, lop: 0 },
+  },
+  {
+    id: 'EMP-105', loginId: 'EMP-105', empId: 'EMP-105', name: 'Siddharth Rao', title: 'Operations & Client Deployment Lead',
+    department: 'Field Operations', team: 'Enterprise Operations & UAT', employmentType: 'Full-Time', experience: '5.2 Yrs',
+    hourlyRate: 550, monthlySalary: 64000, initials: 'SR', isAdminOrHr: false,
+    phone: '+91 98209 55110', email: 'siddharth.rao@tibeallianz.com', address: 'Ghansoli, Navi Mumbai',
+    dob: '1994-07-22', marriageAnniversary: '2022-05-14', joiningDate: '2024-03-10', bloodGroup: 'O+',
+    workingDays: 'Mon – Sat', weeklyOff: 'Sunday', halfDay: 'None (Field Shift)',
+    statutoryFlags: { epf: true, esi: false, pt: true, tds: true },
+    leaveBalances: { sick: 6, casual: 7, earned: 14, compOff: 2, event: 2, paid: 31, lop: 0 },
+  },
+];
+
+const INITIAL_PRESALES_PRODUCTS = [
+  {
+    id: 'PROD-01',
+    name: 'TIBE PeopleOS — Complete HRMS & Payroll Suite',
+    category: 'HR Tech SaaS Product',
+    startingPrice: 280000,
+    salesLeads: ['Rohit Verma', 'Rohan Kulkarni'],
+    activeProspects: ['DataPro Retail Systems', 'Apex Logistics Mumbai'],
+    pitchStatus: 'Live Product Demo Ready',
+    highlights: '360° ID/Visiting Cards, Optional EPF/ESI/PT/TDS Payroll, Attendance & Loans',
+  },
+  {
+    id: 'PROD-02',
+    name: 'TIBE FieldPulse — 100m Geo-Fence & Expense Tracker',
+    category: 'Field Force Mobility Product',
+    startingPrice: 195000,
+    salesLeads: ['Rohit Verma', 'Siddharth Rao'],
+    activeProspects: ['TechMatrix India Pvt Ltd', 'Metro Pharma Distributors'],
+    pitchStatus: 'POC & Field Trial Active',
+    highlights: '100m Radius Client Check-In, Multi-Mode Travel (Train/Metro/Rapido/Auto) & ₹500 Food Cap',
+  },
+  {
+    id: 'PROD-03',
+    name: 'TIBE 360° Enterprise ERP (HRMS + CRM + 18% GST)',
+    category: 'Flagship All-in-One ERP',
+    startingPrice: 650000,
+    salesLeads: ['Gaurav Sir', 'Rohit Verma'],
+    activeProspects: ['Vidarbha Agro & Infra (Nagpur)', 'Novatech Solutions Pvt Ltd'],
+    pitchStatus: 'Nagpur Adhiveshan Flagship Pitch',
+    highlights: 'Unified HRMS Timesheets ↔ 7-Stage CRM Pipeline ↔ Project Profit & GST Ledger',
+  },
+];
+
+const INITIAL_LINKED_DEALS = [
+  {
+    id: 'PRJ-101',
+    company: 'Novatech Solutions Pvt Ltd',
+    title: 'Enterprise ERP & HRMS Portal',
+    productName: 'TIBE 360° Enterprise ERP (HRMS + CRM + 18% GST)',
+    stage: 'Ongoing Project',
+    value: 650000,
+    owner: 'Rohit Verma',
+    progress: 75,
+    estimatedHours: 60,
+    nextFollowUpDate: '10 Dec 2026, 11:30 AM',
+    followUpTask: 'Milestone 2 UAT Demo & Sign-Off with Novatech CTO',
+    processAhead: 'Complete QA sign-off → Move to Delivery → Raise Milestone 2 GST Invoice',
+    docs: { workOrder: true, agreement: true, uatReport: false, completionCert: false },
+    assignedEmployees: ['Sumit Gopanwar', 'Divya Devre', 'Siddharth Rao'],
+    history: [
+      { time: '01 Dec, 10:00 AM', stage: 'Lead', dept: 'Sales Department', note: 'Inbound inquiry captured by Rohit Verma.' },
+      { time: '02 Dec, 03:15 PM', stage: 'Pre-Sales', dept: 'Pre-Sales & Product Demos', note: 'Scoped TIBE 360° Enterprise ERP.' },
+      { time: '04 Dec, 11:30 AM', stage: 'Proposal', dept: 'Sales & Commercials', note: 'Submitted ₹6,50,000 commercial quotation.' },
+      { time: '05 Dec, 05:00 PM', stage: 'Won', dept: 'Management Sign-Off', note: 'PO signed; handed over to IT & Operations.' },
+      { time: '08 Dec, 10:30 AM', stage: 'Ongoing Project', dept: 'IT & Field Delivery Team', note: 'Sprint 2 modules & payroll integration underway.' },
+    ],
+  },
+  {
+    id: 'PRJ-102',
+    company: 'TechMatrix India Pvt Ltd',
+    title: 'Mobile Field Attendance & Geo-Fence App',
+    productName: 'TIBE FieldPulse — 100m Geo-Fence & Expense Tracker',
+    stage: 'Delivery',
+    value: 480000,
+    owner: 'Rohan Kulkarni',
+    progress: 92,
+    estimatedHours: 45,
+    nextFollowUpDate: '09 Dec 2026, 04:00 PM',
+    followUpTask: 'On-site Thane plant handover & final acceptance certificate',
+    processAhead: 'Final sign-off tomorrow → Close project → Transition to Annual AMC',
+    docs: { workOrder: true, agreement: true, uatReport: true, completionCert: false },
+    assignedEmployees: ['Urmil Ruia', 'Rohan Kulkarni', 'Siddharth Rao'],
+    history: [
+      { time: '28 Nov, 11:00 AM', stage: 'Lead', dept: 'Sales Department', note: 'Field demo requested in Thane.' },
+      { time: '30 Nov, 02:00 PM', stage: 'Pre-Sales', dept: 'Pre-Sales & Product Demos', note: 'FieldPulse 100m geo-fence POC verified.' },
+      { time: '02 Dec, 04:00 PM', stage: 'Won', dept: 'Management Sign-Off', note: 'Deal won at ₹4,80,000.' },
+      { time: '08 Dec, 09:45 AM', stage: 'Delivery', dept: 'QA & Client Handover', note: 'UAT signed off; final handover scheduled.' },
+    ],
+  },
+  {
+    id: 'PRJ-103',
+    company: 'Vidarbha Agro & Infra (Nagpur)',
+    title: 'Multi-Branch ERP Rollout (12 Units)',
+    productName: 'TIBE 360° Enterprise ERP (HRMS + CRM + 18% GST)',
+    stage: 'Proposal',
+    value: 950000,
+    owner: 'Gaurav Sir',
+    progress: 40,
+    estimatedHours: 80,
+    nextFollowUpDate: '09 Dec 2026, 02:30 PM',
+    followUpTask: 'Follow up with Managing Director on ₹9.5L + GST quotation',
+    processAhead: 'Close commercial negotiation → Move to Won → Kickoff Nagpur branch setup',
+    docs: { workOrder: false, agreement: false, uatReport: false, completionCert: false },
+    assignedEmployees: ['Sumit Gopanwar', 'Rohit Verma'],
+    history: [
+      { time: '05 Dec, 03:00 PM', stage: 'Lead', dept: 'Sales Department', note: 'Executive lead from Nagpur Adhiveshan.' },
+      { time: '06 Dec, 12:15 PM', stage: 'Pre-Sales', dept: 'Pre-Sales & Product Demos', note: 'Multi-branch ERP architecture demonstrated.' },
+      { time: '08 Dec, 10:15 AM', stage: 'Proposal', dept: 'Sales & Commercials', note: 'Formal ₹9.5L quotation shared; follow-up set.' },
+    ],
+  },
+  {
+    id: 'PRJ-104',
+    company: 'DataPro Retail Systems',
+    title: 'PeopleOS Payroll & Compliance Automation',
+    productName: 'TIBE PeopleOS — Complete HRMS & Payroll Suite',
+    stage: 'Pre-Sales',
+    value: 360000,
+    owner: 'Rohit Verma',
+    progress: 25,
+    estimatedHours: 35,
+    nextFollowUpDate: '10 Dec 2026, 03:00 PM',
+    followUpTask: 'Live product demo of optional EPF/ESI/PT/TDS payroll engine',
+    processAhead: 'Complete product demo → Generate formal quotation → Move to Proposal',
+    docs: { workOrder: false, agreement: false, uatReport: false, completionCert: false },
+    assignedEmployees: ['Divya Devre', 'Rohit Verma'],
+    history: [
+      { time: '07 Dec, 11:20 AM', stage: 'Lead', dept: 'Sales Department', note: 'Inbound inquiry for 150-employee payroll.' },
+      { time: '08 Dec, 11:00 AM', stage: 'Pre-Sales', dept: 'Pre-Sales & Product Demos', note: 'Assigned PeopleOS product demo deck & sandbox.' },
+    ],
+  },
+  {
+    id: 'PRJ-105',
+    company: 'Apex Logistics & Warehousing Pvt Ltd',
+    title: 'Warehouse Workforce & Fleet Tracking ERP',
+    productName: 'TIBE FieldPulse — 100m Geo-Fence & Expense Tracker',
+    stage: 'Ongoing Project',
+    value: 540000,
+    owner: 'Rohan Kulkarni',
+    progress: 55,
+    estimatedHours: 50,
+    nextFollowUpDate: '11 Dec 2026, 12:00 PM',
+    followUpTask: 'Review Bhiwandi warehouse check-in logs with Operations Head',
+    processAhead: 'Finish field biometric sync → Move to Delivery → Raise 50% milestone bill',
+    docs: { workOrder: true, agreement: true, uatReport: false, completionCert: false },
+    assignedEmployees: ['Urmil Ruia', 'Rohan Kulkarni'],
+    history: [
+      { time: '01 Dec, 02:00 PM', stage: 'Lead', dept: 'Sales Department', note: 'Field visit conducted by Rohan Kulkarni.' },
+      { time: '03 Dec, 04:30 PM', stage: 'Won', dept: 'Management Sign-Off', note: 'Signed ₹5.4L annual contract.' },
+      { time: '07 Dec, 10:00 AM', stage: 'Ongoing Project', dept: 'IT & Field Delivery Team', note: 'Warehouse geo-fencing & API sync active.' },
+    ],
+  },
+];
+
+const INITIAL_TIMESHEETS = [
+  { id: 'TS-101', empId: 'EMP-101', employee: 'Sumit Gopanwar', dept: 'IT Department', date: '08 Dec 2026', dayGroup: 'Today (Tue, 08 Dec)', projectId: 'PRJ-101', project: 'Enterprise ERP & HRMS Portal', hours: 5.0, tasks: 'Built HR Insights Dashboard pie chart, calendar, and linked CRM follow-up pipeline.' },
+  { id: 'TS-102', empId: 'EMP-102', employee: 'Divya Devre', dept: 'IT Department', date: '08 Dec 2026', dayGroup: 'Today (Tue, 08 Dec)', projectId: 'PRJ-101', project: 'Enterprise ERP & HRMS Portal', hours: 4.5, tasks: 'Configured PeopleOS payroll deductions (EPF/ESI/PT/TDS) & printable payslip UI.' },
+  { id: 'TS-103', empId: 'EMP-103', employee: 'Urmil Ruia', dept: 'IT Department', date: '08 Dec 2026', dayGroup: 'Today (Tue, 08 Dec)', projectId: 'PRJ-102', project: 'Mobile Field Attendance & Geo-Fence App', hours: 6.0, tasks: 'Completed Thane UAT verification and tested 100m client check-in logs.' },
+  { id: 'TS-104', empId: 'EMP-104', employee: 'Rohan Kulkarni', dept: 'Field Operations', date: '08 Dec 2026', dayGroup: 'Today (Tue, 08 Dec)', projectId: 'PRJ-105', project: 'Warehouse Workforce & Fleet Tracking ERP', hours: 5.5, tasks: 'On-site client visit at Bhiwandi & Kopar Khairane Sec 18 for field demo.' },
+  { id: 'TS-105', empId: 'EMP-105', employee: 'Siddharth Rao', dept: 'Field Operations', date: '07 Dec 2026', dayGroup: 'Yesterday (Mon, 07 Dec)', projectId: 'PRJ-102', project: 'Mobile Field Attendance & Geo-Fence App', hours: 7.0, tasks: 'Deployed production server build and trained client operations supervisors.' },
+  { id: 'TS-106', empId: 'SLS-01', employee: 'Rohit Verma', dept: 'Sales Department', date: '08 Dec 2026', dayGroup: 'Today (Tue, 08 Dec)', projectId: 'PRJ-103', project: 'Multi-Branch ERP Rollout (12 Units)', hours: 4.0, tasks: 'Prepared ₹9.5L commercial quotation and scheduled follow-up with Vidarbha Agro.' },
+];
+
+const INITIAL_CLIENT_SITES = [
+  { id: 'SITE-04', clientCompany: 'TIBE Client Hub — Kopar Khairane Sec 18 (Room 471)', locationName: 'Room No. 471, Sector 18, Kopar Khairane, Navi Mumbai 400709', radiusMeters: 100 },
+  { id: 'SITE-01', clientCompany: 'Novatech Solutions Pvt Ltd', locationName: 'BKC Corporate Park, Bandra East, Mumbai', radiusMeters: 100 },
+  { id: 'SITE-02', clientCompany: 'TechMatrix India Pvt Ltd', locationName: 'Wagle Industrial Estate, Thane West', radiusMeters: 100 },
+  { id: 'SITE-03', clientCompany: 'Apex Logistics & Warehousing Pvt Ltd', locationName: 'Bhiwandi Logistics Park, Thane', radiusMeters: 100 },
+];
+
+const INITIAL_CLIENT_VISITS = [
+  {
+    id: 'CV-201', empId: 'EMP-105', employee: 'Siddharth Rao', clientCompany: 'TechMatrix India Pvt Ltd',
+    locationName: 'Wagle Industrial Estate, Thane West', purpose: 'ERP Server Deployment & UAT Sign-Off',
+    checkInTime: '10:15 AM', checkOutTime: '01:40 PM', distanceM: 22,
+    travelMode: 'Train + Rapido', route: 'Kopar Khairane → Thane Wagle Estate', paymentMode: 'UPI', receiptAttached: true,
+    expenseSummary: 'Train + Rapido (Kopar Khairane → Thane = ₹140) + Food ₹320 + Print ₹45 [UPI • Receipt ✓]', status: 'Completed',
+  },
+  {
+    id: 'CV-202', empId: 'EMP-104', employee: 'Rohan Kulkarni', clientCompany: 'Apex Logistics & Warehousing Pvt Ltd',
+    locationName: 'Bhiwandi Logistics Park, Thane', purpose: 'Warehouse Geo-Fence Walkthrough & Agreement Printing',
+    checkInTime: '11:05 AM', checkOutTime: '03:20 PM', distanceM: 19,
+    travelMode: 'Metro + Auto', route: 'Vashi → Bhiwandi Logistics Park', paymentMode: 'UPI', receiptAttached: true,
+    expenseSummary: 'Metro + Auto (Vashi → Bhiwandi = ₹185) + Food ₹210 + Print ₹80 [UPI • Receipt ✓]', status: 'Completed',
+  },
+];
+
+const INITIAL_PETTY_CASH_ADVANCES = [
+  {
+    id: 'ADV-2026-01',
+    date: '04 Dec 2026',
+    empId: 'EMP-104',
+    employee: 'Rohan Kulkarni',
+    projectId: 'PRJ-105',
+    projectName: 'Warehouse Workforce & Fleet Tracking ERP',
+    purpose: 'Client field visits, agreement printing & on-site logistics',
+    advanceGiven: 10000,
+    settledAmount: 3250,
+    remainingBalance: 6750,
+    paymentMode: 'UPI Transfer',
+    status: 'Active Advance',
+  },
+  {
+    id: 'ADV-2026-02',
+    date: '06 Dec 2026',
+    empId: 'EMP-105',
+    employee: 'Siddharth Rao',
+    projectId: 'PRJ-102',
+    projectName: 'Mobile Field Attendance & Geo-Fence App',
+    purpose: 'Thane UAT deployment & client training travel float',
+    advanceGiven: 8000,
+    settledAmount: 4850,
+    remainingBalance: 3150,
+    paymentMode: 'Cash Float',
+    status: 'Active Advance',
+  },
+];
+
+const INITIAL_LOANS = [
+  { id: 'LN-2026-01', empId: 'EMP-104', employee: 'Rohan Kulkarni', department: 'Field Operations', loanType: 'Two-Wheeler / Commute Loan', principalAmount: 60000, interestRatePct: 5, tenureMonths: 12, monthlyEmi: 5250, paidInstallments: 4, remainingBalance: 42000, reason: 'Two-wheeler for client site visits', status: 'Active' },
+  { id: 'LN-2026-02', empId: 'EMP-105', employee: 'Siddharth Rao', department: 'Field Operations', loanType: 'Emergency Medical Loan', principalAmount: 45000, interestRatePct: 0, tenureMonths: 9, monthlyEmi: 5000, paidInstallments: 3, remainingBalance: 30000, reason: 'Family medical treatment (0% interest)', status: 'Active' },
+  { id: 'LN-2026-03', empId: 'EMP-102', employee: 'Divya Devre', department: 'IT Department', loanType: 'Short-Term Salary Advance', principalAmount: 15000, interestRatePct: 0, tenureMonths: 3, monthlyEmi: 5000, paidInstallments: 0, remainingBalance: 15000, reason: 'Laptop RAM & SSD upgrade', status: 'Pending Approval' },
+];
+
+const INITIAL_REQUESTS = [
+  { id: 1, category: 'Client Meetings & Food', type: 'Client Visit Expense (Food > ₹500 Approval)', empId: 'EMP-104', employee: 'Rohan Kulkarni', detail: 'Kopar Khairane Sec 18 (Room 471) • Train + Auto (₹145) + Food ₹620 [UPI • Receipt ✓ | EXCEEDS ₹500 LIMIT]', amount: 765, foodOverLimit: true, paymentMode: 'UPI', receiptAttached: true, status: 'Pending Approval' },
+  { id: 2, category: 'Leave', type: 'Casual Leave', empId: 'EMP-102', employee: 'Divya Devre', detail: '1 Day (11 Dec 2026) — University Exam Documentation', amount: 0, foodOverLimit: false, status: 'Pending Approval' },
+];
+
+const INITIAL_ESTIMATES = [
+  { id: 'EST-2026-041', client: 'Vidarbha Agro & Infra (Nagpur)', title: 'Multi-Branch ERP Rollout (12 Units)', baseAmount: 950000, gstAmount: 171000, totalAmount: 1121000, validUntil: '25 Dec 2026', nextFollowUp: '09 Dec 2026', status: 'Sent to Client' },
+  { id: 'EST-2026-042', client: 'DataPro Retail Systems', title: 'PeopleOS Payroll & Compliance Automation', baseAmount: 360000, gstAmount: 64800, totalAmount: 424800, validUntil: '22 Dec 2026', nextFollowUp: '10 Dec 2026', status: 'Draft Ready' },
+];
+
+const INITIAL_TICKETS = [
+  { id: 'TKT-108', client: 'Novatech Solutions Pvt Ltd', subject: 'Custom 18% GST Summary Export & Role Access', priority: 'High', assignedTo: 'Sumit Gopanwar', slaDue: 'Today, 06:30 PM', status: 'In Progress' },
+  { id: 'TKT-109', client: 'TechMatrix India Pvt Ltd', subject: 'Configure 100m Geo-Fence Radius for Thane Plant', priority: 'Medium', assignedTo: 'Siddharth Rao', slaDue: '09 Dec 2026', status: 'Open' },
+];
+
+const INITIAL_AMC = [
+  { id: 'AMC-01', client: 'Novatech Solutions Pvt Ltd', service: 'Annual ERP Cloud Hosting & Wildcard SSL', renewalDate: '18 Dec 2026', amount: 145000, alert: 'Due in 10 Days' },
+  { id: 'AMC-02', client: 'TechMatrix India Pvt Ltd', service: '24x7 Priority SLA & DB Backup', renewalDate: '28 Dec 2026', amount: 96000, alert: 'Due in 20 Days' },
+];
+
+const INITIAL_COMPLIANCE = [
+  { code: 'GSTR-3B', name: 'Monthly GST Output Liability & Input Tax Credit', dueDate: '20 Dec 2026', amount: 86186, status: 'Ready to File' },
+  { code: 'EPF', name: 'Employees Provident Fund (12% on Opt-In Staff)', dueDate: '15 Dec 2026', amount: 44640, status: 'Ready to File' },
+  { code: 'ESIC', name: 'Employees State Insurance (0.75% + 3.25%)', dueDate: '15 Dec 2026', amount: 6400, status: 'Compliant' },
+  { code: 'PT-MH', name: 'Maharashtra Professional Tax (₹200/emp)', dueDate: '15 Dec 2026', amount: 1200, status: 'Compliant' },
+  { code: 'TDS', name: 'Income Tax TDS (Sec 192 / 194J & 2% Client TDS)', dueDate: '07 Jan 2027', amount: 30609, status: 'Scheduled' },
+];
+
+const INITIAL_INVOICES = [
+  {
+    id: 'INV-2026-101',
+    projectId: 'PRJ-101',
+    projectName: 'Enterprise ERP & HRMS Portal',
+    client: 'Novatech Solutions Pvt Ltd',
+    base: 275424,
+    gst: 49576,
+    tdsDeducted: 5509,
+    total: 325000,
+    netReceivable: 319491,
+    paidAmount: 319491,
+    utrRef: 'NEFT-HDFC-901122',
+    status: 'Paid',
+    date: '05 Dec 2026',
+  },
+  {
+    id: 'INV-2026-102',
+    projectId: 'PRJ-102',
+    projectName: 'Mobile Field Attendance & Geo-Fence App',
+    client: 'TechMatrix India Pvt Ltd',
+    base: 203390,
+    gst: 36610,
+    tdsDeducted: 4068,
+    total: 240000,
+    netReceivable: 235932,
+    paidAmount: 120000,
+    utrRef: 'PART-RTGS-44210',
+    status: 'Partial',
+    date: '07 Dec 2026',
+  },
+  {
+    id: 'INV-2026-103',
+    projectId: 'PRJ-105',
+    projectName: 'Warehouse Workforce & Fleet Tracking ERP',
+    client: 'Apex Logistics & Warehousing Pvt Ltd',
+    base: 228814,
+    gst: 41186,
+    tdsDeducted: 0,
+    total: 270000,
+    netReceivable: 270000,
+    paidAmount: 270000,
+    utrRef: 'NEFT-ICICI-773019',
+    status: 'Paid',
+    date: '06 Dec 2026',
+  },
+];
+
+function useLocalState(key, fallback) {
+  const [state, setState] = useState(() => {
+    try {
+      const saved = localStorage.getItem(key);
+      return saved ? JSON.parse(saved) : fallback;
+    } catch {
+      return fallback;
+    }
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem(key, JSON.stringify(state));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [key, state]);
+  return [state, setState];
+}
 
 export function PortalProvider({ children }) {
-  const [activeLoginId, setActiveLoginId] = useState('ADM-01');
-  const [selectedCompanyId, setSelectedCompanyId] = useState('COMP-01');
-  const [activeSuite, setActiveSuite] = useState('hrms');
-  const [subTab, setSubTab] = useState('events');
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [loginModalOpen, setLoginModalOpen] = useState(false);
-  const [notificationDrawerOpen, setNotificationDrawerOpen] = useState(false);
+  const [activeLoginId, setActiveLoginId] = useLocalState('tibe_v18_user', 'ADM-01');
+  const [isSignedOut, setIsSignedOut] = useState(false);
+  const [activeSuite, setActiveSuite] = useLocalState('tibe_v18_suite', 'hrms');
+  const [subTab, setSubTab] = useLocalState('tibe_v18_tab', 'insights');
 
-  const [deptFilter, setDeptFilter] = useState('ALL');
-  const [empSearchQuery, setEmpSearchQuery] = useState('');
-  const [aiPromptMode, setAiPromptMode] = useState('risk');
-
-  const currentUser = useMemo(
-    () => TEST_ACCOUNTS.find((a) => a.loginId === activeLoginId) || TEST_ACCOUNTS[0],
-    [activeLoginId]
-  );
-  const isEmployeeMode = !currentUser.isAdminOrHr;
-
-  const currentCompany =
-    selectedCompanyId === 'ALL'
-      ? { id: 'ALL', name: 'All 12 TIBE Group Companies', shortName: 'All 12 Companies', sector: 'Consolidated Group View', city: 'Pan-India', address: 'Room No. 471, Sector 18, Kopar Khairane, Navi Mumbai', headcount: 515 }
-      : GROUP_COMPANIES.find((c) => c.id === selectedCompanyId) || GROUP_COMPANIES[0];
-
-  const currentSuiteTabs = useMemo(() => {
-    if (activeSuite === 'hrms') return isEmployeeMode ? HRM_EMPLOYEE_TABS : HRM_ADMIN_TABS;
-    if (activeSuite === 'crm') return CRM_TABS;
-    return ACCOUNTS_TABS;
-  }, [activeSuite, isEmployeeMode]);
-
-  // Persistent Shared States (v12)
-  const [employees, setEmployees] = useSafePersistentState('tibe_v12_employees', INITIAL_DATA.employees || []);
-  const [loansList, setLoansList] = useSafePersistentState('tibe_v12_loans', INITIAL_DATA.employeeLoans || []);
-  const [clientSites] = useSafePersistentState('tibe_v12_sites', INITIAL_DATA.clientVisitSites || []);
-  const [clientVisitLogs, setClientVisitLogs] = useSafePersistentState('tibe_v12_visits', INITIAL_DATA.clientVisitLogs || []);
-  const [activeVisitsMap, setActiveVisitsMap] = useSafePersistentState('tibe_v12_active_visits', {});
-  const [attendanceLogs, setAttendanceLogs] = useSafePersistentState('tibe_v12_attendance', INITIAL_DATA.attendanceLogs || []);
-  const [timesheetEntries, setTimesheetEntries] = useSafePersistentState('tibe_v12_timesheets', INITIAL_DATA.timesheetEntries || []);
-  const [weeklySubmissions, setWeeklySubmissions] = useSafePersistentState('tibe_v12_weekly', INITIAL_DATA.weeklyReportSubmissions || []);
-  const [hrRequests, setHrRequests] = useSafePersistentState('tibe_v12_requests', INITIAL_DATA.hrRequests || []);
-  const [punchedInMap, setPunchedInMap] = useSafePersistentState('tibe_v12_punched', {
-    'EMP-101': true,
-    'EMP-102': true,
-    'EMP-103': true,
-    'EMP-104': true,
-    'EMP-105': true,
-    'EMP-106': true,
-    'EMP-116': true,
-    'EMP-121': true,
-    'ADM-01': true,
-    'HR-01': true,
+  const [employees, setEmployees] = useLocalState('tibe_v18_emps', DEFAULT_EMPLOYEES);
+  const [attendanceRecords, setAttendanceRecords] = useLocalState('tibe_v18_att', {
+    'EMP-101': { isCheckedIn: true, checkInTime: '09:30:14 AM', checkOutTime: null },
   });
+  const [timesheetEntries, setTimesheetEntries] = useLocalState('tibe_v18_ts', INITIAL_TIMESHEETS);
+  const [clientSites] = useLocalState('tibe_v18_sites', INITIAL_CLIENT_SITES);
+  const [clientVisitLogs, setClientVisitLogs] = useLocalState('tibe_v18_visits', INITIAL_CLIENT_VISITS);
+  const [activeVisitsMap, setActiveVisitsMap] = useLocalState('tibe_v18_active_visits', {});
+  const [pettyCashAdvances, setPettyCashAdvances] = useLocalState('tibe_v18_advances', INITIAL_PETTY_CASH_ADVANCES);
+  const [loansList, setLoansList] = useLocalState('tibe_v18_loans', INITIAL_LOANS);
+  const [hrRequests, setHrRequests] = useLocalState('tibe_v18_reqs', INITIAL_REQUESTS);
+  const [wishedIds, setWishedIds] = useLocalState('tibe_v18_wished', []);
 
-  // Automated SMS, WhatsApp & Portal Notification Feed
-  const [alertNotifications, setAlertNotifications] = useSafePersistentState('tibe_v12_notifications', [
-    { id: 'NTF-1', channel: 'Celebration Alert', target: 'Urmil Ruia, Vikram Deshmukh, Rohan Kulkarni & Sneha Iyer', text: 'Tomorrow (08 Dec) is Birthday / Work Anniversary / Marriage Anniversary — Click to send AI Wish!', time: 'Auto-Scheduled' },
-    { id: 'NTF-2', channel: 'SMS & CRM Alert', target: 'DataPro Retail Systems (INV-2026-106)', text: 'Overdue GST Invoice ₹1,77,000 pending payment reminder queued.', time: '10:30 AM' },
-    { id: 'NTF-3', channel: 'HR Attendance SMS', target: 'Late Arrival / Pending Daily Task Watch', text: '3 employees flagged for morning late arrival (> 09:45 AM) & daily task follow-up.', time: '09:50 AM' },
+  // CRM & Pre-Sales States
+  const [preSalesProducts, setPreSalesProducts] = useLocalState('tibe_v18_presales', INITIAL_PRESALES_PRODUCTS);
+  const [deals, setDeals] = useLocalState('tibe_v18_deals', INITIAL_LINKED_DEALS);
+  const [estimates, setEstimates] = useLocalState('tibe_v18_estimates', INITIAL_ESTIMATES);
+  const [tickets, setTickets] = useLocalState('tibe_v18_tickets', INITIAL_TICKETS);
+  const [amcRenewals] = useState(INITIAL_AMC);
+
+  // Accounts States
+  const [invoices, setInvoices] = useLocalState('tibe_v18_inv', INITIAL_INVOICES);
+  const [complianceList, setComplianceList] = useLocalState('tibe_v18_comp', INITIAL_COMPLIANCE);
+  const [accountPayouts, setAccountPayouts] = useLocalState('tibe_v18_payouts', [
+    { id: 'PAY-01', empId: 'EMP-105', category: 'HRMS Client Visit Claim', desc: 'Siddharth Rao — TechMatrix Thane (Train + Rapido + Food)', amount: 505, status: 'Paid' },
+    { id: 'PAY-02', empId: 'EMP-104', category: 'Field Travel & Printing', desc: 'Rohan Kulkarni — Apex Logistics Bhiwandi (Metro + Auto + Print)', amount: 475, status: 'Pending Payout' },
   ]);
 
-  const [wishedIds, setWishedIds] = useSafePersistentState('tibe_v12_wished', []);
-  const [wishComposer, setWishComposer] = useState(null);
-
-  // CRM & Accounts States
-  const [deals, setDeals] = useSafePersistentState('tibe_v12_deals', INITIAL_DATA.deals || []);
-  const [estimates, setEstimates] = useSafePersistentState('tibe_v12_estimates', INITIAL_DATA.estimates || []);
-  const [projects, setProjects] = useSafePersistentState('tibe_v12_projects', INITIAL_DATA.projects || []);
-  const [tickets, setTickets] = useSafePersistentState('tibe_v12_tickets', INITIAL_DATA.supportTickets || []);
-  const [amcRenewals] = useState(INITIAL_DATA.amcRenewals || []);
-  const [complianceList, setComplianceList] = useSafePersistentState('tibe_v12_compliance', INITIAL_DATA.complianceStatus || []);
-  const [invoices, setInvoices] = useSafePersistentState('tibe_v12_invoices', INITIAL_DATA.invoices || []);
-  const [expenses, setExpenses] = useSafePersistentState('tibe_v12_expenses', INITIAL_DATA.expenses || []);
-  const [pipelineFilter, setPipelineFilter] = useState('ALL');
   const [selectedDealDrawer, setSelectedDealDrawer] = useState(null);
-  const [previewInvoiceModal, setPreviewInvoiceModal] = useState(null);
-
-  // 360° Employee Profile & Custom Payslip States
-  const [inspectEmployeeProfile, setInspectEmployeeProfile] = useState(null);
-  const [profileSectionTab, setProfileSectionTab] = useState('stationery');
-  const [customPayslipEmpId, setCustomPayslipEmpId] = useState(null);
-  const [customTaxFlags, setCustomTaxFlags] = useState({ epf: false, esi: false, pt: false, tds: false });
-  const [customPayMonth, setCustomPayMonth] = useState('December 2026');
-  const [customPaidDays, setCustomPaidDays] = useState(26);
-
-  // Client Visit & Expense States
-  const safeClientSites = Array.isArray(clientSites) && clientSites.length > 0 ? clientSites : INITIAL_DATA.clientVisitSites;
-  const [selectedSiteId, setSelectedSiteId] = useState('SITE-04');
-  const [visitPurpose, setVisitPurpose] = useState('Client Product Demo & Requirement Discussion');
-  const [travelMode, setTravelMode] = useState('Bike');
-  const [travelKm, setTravelKm] = useState('16');
-  const [travelAmount, setTravelAmount] = useState('128');
-  const [foodAmount, setFoodAmount] = useState('450');
-
-  const [generalExpenseForm, setGeneralExpenseForm] = useState({
-    category: 'Client Meetings',
-    detail: 'Client discussion & refreshments at Kopar Khairane Sec 18',
-    amount: 450,
-  });
-
-  const [loanForm, setLoanForm] = useState({
-    loanType: 'Emergency Medical Loan',
-    principalAmount: 30000,
-    tenureMonths: 6,
-    reason: 'Medical checkup & treatment expenses',
-  });
-
-  const [newOnboard, setNewOnboard] = useState({
-    name: '',
-    role: 'Software Development Engineer',
-    dept: 'IT Department',
-    team: 'Core HRMS & ERP Web Squad',
-    employmentType: 'Full-Time',
-    totalExperience: '2.0 Years',
-    workingDays: 'Mon – Sat',
-    weeklyOff: 'Sunday',
-    halfDay: 'Saturday (09:30 AM – 01:30 PM)',
-    monthlySalary: 45000,
-    dob: '1999-12-08',
-    marriageAnniversary: '',
-    joiningDate: '2026-12-10',
-    phone: '+91 98200 11223',
-    address: 'Room No. 471, Sector 18, Kopar Khairane, Navi Mumbai 400709',
-    statutoryFlags: { epf: false, esi: false, pt: false, tds: false },
-  });
-
-  const [todayWorkMode, setTodayWorkMode] = useState('Work From Office (WFO)');
-  const [payrollSteps, setPayrollSteps] = useState(INITIAL_DATA.payrollWizardSteps || []);
-  const [payrollRun, setPayrollRun] = useState(false);
-  const [activeModal, setActiveModal] = useState(null);
   const [toastMsg, setToastMsg] = useState('');
-  const [tsForm, setTsForm] = useState({
-    date: '07 Dec 2026',
-    workMode: 'Work From Office (WFO)',
-    project: 'HRMS & Payroll Portal',
-    hours: '8.5',
-    tasks: '',
-  });
-  const [leaveForm, setLeaveForm] = useState({ type: 'Sick Leave', days: 1, reason: 'Medical rest' });
-  const [newInvoiceForm, setNewInvoiceForm] = useState({
-    client: 'Novatech Solutions Pvt Ltd',
-    project: 'Enterprise ERP — Milestone 2',
-    base: 200000,
-  });
-  const [newLeadForm, setNewLeadForm] = useState({
-    company: '',
-    contactPerson: 'Managing Director',
-    title: '',
-    pipeline: 'IT Services',
-    value: 550000,
-  });
-
-  const selectedSite = useMemo(
-    () => safeClientSites.find((s) => s.id === selectedSiteId) || safeClientSites[0],
-    [safeClientSites, selectedSiteId]
-  );
-
-  const activeUserVisit = (activeVisitsMap && activeVisitsMap[currentUser.empId]) || null;
-  const isCurrentUserPunchedIn = Boolean(punchedInMap && punchedInMap[currentUser.empId]);
-  const isFoodOver500 = Number(foodAmount || 0) > 500;
 
   const triggerToast = (msg) => {
     setToastMsg(msg);
-    setTimeout(() => setToastMsg(''), 4000);
+    setTimeout(() => setToastMsg(''), 3500);
   };
 
-  // Dispatch Automated SMS / Alert & Record in Notification Center
-  const sendAutomatedSmsAlert = (channel, target, message) => {
-    const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    setAlertNotifications((prev) => [
-      { id: `NTF-${Date.now()}`, channel, target, text: message, time: now },
-      ...(Array.isArray(prev) ? prev : []),
+  const currentUser = useMemo(
+    () => employees.find((u) => u.loginId === activeLoginId) || employees[0],
+    [employees, activeLoginId]
+  );
+
+  // 1. Passwordless User Switcher
+  const switchUser = (loginId) => {
+    const target = employees.find((u) => u.loginId === loginId);
+    if (!target) return;
+    setActiveLoginId(target.loginId);
+    setIsSignedOut(false);
+    if (activeSuite === 'hrms') {
+      setSubTab(target.isAdminOrHr ? 'insights' : 'attendance');
+    }
+    triggerToast(`Logged in as ${target.name} (${target.title})`);
+  };
+
+  // 2. HRMS Exact-Second Check-In / Check-Out
+  const currentUserAttendance = attendanceRecords[currentUser.empId] || {
+    isCheckedIn: false,
+    checkInTime: null,
+    checkOutTime: null,
+  };
+
+  const handleCheckIn = () => {
+    const exactTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    setAttendanceRecords((prev) => ({
+      ...prev,
+      [currentUser.empId]: { isCheckedIn: true, checkInTime: exactTime, checkOutTime: null },
+    }));
+    triggerToast(`${currentUser.name} Checked In at ${exactTime}`);
+  };
+
+  const handleCheckOut = () => {
+    const exactTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    setAttendanceRecords((prev) => ({
+      ...prev,
+      [currentUser.empId]: { ...currentUserAttendance, isCheckedIn: false, checkOutTime: exactTime },
+    }));
+    triggerToast(`${currentUser.name} Checked Out at ${exactTime}`);
+  };
+
+  // 3. HRMS Daily Task Sheet -> Auto-Links to CRM & Accounts
+  const logDailyWork = ({ projectId, customSpecialProject, clientName, hours, tasks }) => {
+    const hrs = Math.max(0.5, Number(hours) || 1);
+    const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    let resolvedProjectId = projectId;
+    let resolvedProjectName = '';
+
+    if (projectId === '__NEW_SPECIAL__' && customSpecialProject?.trim()) {
+      const newProjId = `PRJ-${101 + deals.length}`;
+      resolvedProjectId = newProjId;
+      resolvedProjectName = customSpecialProject.trim();
+      setDeals((prev) => [
+        {
+          id: newProjId,
+          company: clientName?.trim() || 'Special Client Initiative',
+          title: resolvedProjectName,
+          productName: 'Custom Enterprise Solution',
+          stage: 'Ongoing Project',
+          value: 500000,
+          owner: currentUser.name,
+          progress: 20,
+          estimatedHours: 60,
+          nextFollowUpDate: '12 Dec 2026, 11:00 AM',
+          followUpTask: 'Sprint 1 review & client feedback',
+          processAhead: 'Deliver prototype → Move to Delivery → Raise GST Invoice',
+          docs: { workOrder: true, agreement: false, uatReport: false, completionCert: false },
+          assignedEmployees: [currentUser.name],
+          history: [
+            {
+              time: `08 Dec, ${nowTime}`,
+              stage: 'Ongoing Project',
+              dept: currentUser.department,
+              note: `Special project started by ${currentUser.name} (${hrs}h).`,
+            },
+          ],
+        },
+        ...prev,
+      ]);
+    } else {
+      const existing = deals.find((d) => d.id === projectId) || deals[0];
+      resolvedProjectId = existing.id;
+      resolvedProjectName = existing.title;
+      setDeals((prev) =>
+        prev.map((d) => {
+          if (d.id !== existing.id) return d;
+          const already = (d.assignedEmployees || []).includes(currentUser.name);
+          return {
+            ...d,
+            assignedEmployees: already ? d.assignedEmployees : [...(d.assignedEmployees || []), currentUser.name],
+            history: [
+              {
+                time: `08 Dec, ${nowTime}`,
+                stage: d.stage,
+                dept: currentUser.department,
+                note: `${currentUser.name} worked ${hrs}h: "${tasks.trim()}"`,
+              },
+              ...(d.history || []),
+            ],
+          };
+        })
+      );
+    }
+
+    setTimesheetEntries((prev) => [
+      {
+        id: `TS-${Date.now()}`,
+        empId: currentUser.empId,
+        employee: currentUser.name,
+        dept: currentUser.department,
+        date: '08 Dec 2026',
+        dayGroup: 'Today (Tue, 08 Dec)',
+        projectId: resolvedProjectId,
+        project: resolvedProjectName,
+        hours: hrs,
+        tasks: tasks.trim(),
+      },
+      ...prev,
     ]);
-    triggerToast(`${channel} sent to ${target}!`);
+    triggerToast(`Logged ${hrs}h on "${resolvedProjectName}" — synced to CRM & Accounts!`);
   };
 
-  const filterByCompany = (arr) => {
-    const safe = Array.isArray(arr) ? arr : [];
-    return selectedCompanyId === 'ALL' ? safe : safe.filter((item) => !item.companyId || item.companyId === selectedCompanyId);
-  };
-
-  const companyEmployees = useMemo(() => filterByCompany(employees), [employees, selectedCompanyId]);
-  const celebrationsList = useMemo(() => computeCelebrations(companyEmployees), [companyEmployees]);
-  const urgentCelebrations = useMemo(() => celebrationsList.filter((c) => c.isUrgent), [celebrationsList]);
-
-  const filteredRosterEmployees = useMemo(() => {
-    return companyEmployees.filter((emp) => {
-      const matchesDept =
-        deptFilter === 'ALL' ||
-        (deptFilter === 'MGMT' && ['Management & Strategy', 'HR Department', 'Accounts Department'].includes(emp.dept)) ||
-        emp.dept === deptFilter;
-      const q = empSearchQuery.trim().toLowerCase();
-      const matchesSearch =
-        !q ||
-        emp.name.toLowerCase().includes(q) ||
-        emp.id.toLowerCase().includes(q) ||
-        (emp.role || '').toLowerCase().includes(q) ||
-        (emp.team || '').toLowerCase().includes(q);
-      return matchesDept && matchesSearch;
-    });
-  }, [companyEmployees, deptFilter, empSearchQuery]);
-
-  const deptCounts = useMemo(() => {
-    const itCount = companyEmployees.filter((e) => e.dept === 'IT Department').length;
-    const salesCount = companyEmployees.filter((e) => e.dept === 'Sales Department').length;
-    const fieldCount = companyEmployees.filter((e) => e.dept === 'Field Operations').length;
-    const mgmtCount = companyEmployees.filter((e) => ['Management & Strategy', 'HR Department', 'Accounts Department'].includes(e.dept)).length;
-    return { total: companyEmployees.length, itCount, salesCount, fieldCount, mgmtCount };
-  }, [companyEmployees]);
-
-  const companyLoans = useMemo(() => {
-    const base = filterByCompany(loansList);
-    return isEmployeeMode ? base.filter((l) => l.empId === currentUser.empId) : base;
-  }, [loansList, selectedCompanyId, isEmployeeMode, currentUser.empId]);
-
-  const companyAttendance = useMemo(() => {
-    const base = filterByCompany(attendanceLogs);
-    return isEmployeeMode ? base.filter((a) => a.empId === currentUser.empId) : base;
-  }, [attendanceLogs, selectedCompanyId, isEmployeeMode, currentUser.empId]);
-
-  const companyTimesheets = useMemo(() => {
-    const base = filterByCompany(timesheetEntries);
-    return isEmployeeMode ? base.filter((t) => t.empId === currentUser.empId) : base;
-  }, [timesheetEntries, selectedCompanyId, isEmployeeMode, currentUser.empId]);
-
-  const companyWeeklyReports = useMemo(() => {
-    const base = filterByCompany(weeklySubmissions);
-    return isEmployeeMode ? base.filter((w) => w.empId === currentUser.empId) : base;
-  }, [weeklySubmissions, selectedCompanyId, isEmployeeMode, currentUser.empId]);
-
-  const companyRequests = useMemo(() => {
-    const base = filterByCompany(hrRequests);
-    return isEmployeeMode ? base.filter((r) => r.empId === currentUser.empId) : base;
-  }, [hrRequests, selectedCompanyId, isEmployeeMode, currentUser.empId]);
-
-  const companyDeals = useMemo(() => filterByCompany(deals), [deals, selectedCompanyId]);
-  const companyEstimates = useMemo(() => filterByCompany(estimates), [estimates, selectedCompanyId]);
-  const companyProjects = useMemo(() => filterByCompany(projects), [projects, selectedCompanyId]);
-  const companyTickets = useMemo(() => filterByCompany(tickets), [tickets, selectedCompanyId]);
-  const companyInvoices = useMemo(() => filterByCompany(invoices), [invoices, selectedCompanyId]);
-  const companyExpenses = useMemo(() => filterByCompany(expenses), [expenses, selectedCompanyId]);
-
-  // Late Employees & Pending Daily Task Employees (For Automated SMS/Alert Reminders)
-  const lateEmployeesList = useMemo(
-    () => companyEmployees.filter((e) => (e.monthlyAttendance?.lateMarks || 0) > 0 || e.id === 'EMP-103' || e.id === 'EMP-114'),
-    [companyEmployees]
-  );
-
-  const pendingTaskEmployeesList = useMemo(() => {
-    const loggedIds = new Set(companyTimesheets.filter((t) => (t.date || '').includes('07 Dec')).map((t) => t.empId));
-    return companyEmployees.filter((e) => !loggedIds.has(e.id)).slice(0, 6);
-  }, [companyEmployees, companyTimesheets]);
-
-  const myEmployeeProfile = useMemo(
-    () => (Array.isArray(employees) ? employees : []).find((e) => e.id === currentUser.empId) || employees[0],
-    [employees, currentUser.empId]
-  );
-
-  const customPayslipEmp = useMemo(() => {
-    if (!customPayslipEmpId) return null;
-    return (Array.isArray(employees) ? employees : []).find((e) => e.id === customPayslipEmpId) || employees[0];
-  }, [customPayslipEmpId, employees]);
-
-  const presentTodayMetrics = useMemo(() => {
-    const base = INITIAL_DATA.attendanceTodaySummary;
-    const activeCheckedInCount = Object.values(punchedInMap || {}).filter(Boolean).length;
-    const totalPresent = Math.min(base.totalStrength, base.totalPresentToday + Math.max(0, activeCheckedInCount - 10));
-    return { ...base, totalPresent };
-  }, [punchedInMap]);
-
-  const weeklyStats = useMemo(() => {
-    const totalHours = companyTimesheets.reduce((sum, t) => sum + Number(t.hours || 0), 0);
-    const wfoDays = companyTimesheets.filter((t) => (t.workMode || '').includes('WFO')).length;
-    const wfhDays = companyTimesheets.filter((t) => (t.workMode || '').includes('WFH')).length;
-    return { totalHours: totalHours.toFixed(1), wfoDays, wfhDays };
-  }, [companyTimesheets]);
-
-  const financialStats = useMemo(() => {
-    const paidRevenue = companyInvoices.filter((i) => i.status === 'Paid').reduce((s, i) => s + Number(i.total || 0), 0);
-    const pendingReceivables = companyInvoices.filter((i) => i.status !== 'Paid').reduce((s, i) => s + Number(i.total || 0), 0);
-    const paidExpenses = companyExpenses.filter((e) => e.status === 'Paid').reduce((s, e) => s + Number(e.amount || 0), 0);
-    const pendingPayouts = companyExpenses.filter((e) => e.status !== 'Paid').reduce((s, e) => s + Number(e.amount || 0), 0);
-    const baseCollected = paidRevenue + 1265000;
-    const baseExpense = paidExpenses + 640000;
-    return {
-      collectedIncome: baseCollected,
-      pendingReceivables,
-      totalExpense: baseExpense,
-      pendingPayouts,
-      netProfit: baseCollected - baseExpense,
+  // 4. Employee Profiles & Statutory Flags
+  const createEmployeeProfile = (payload) => {
+    const newId = `EMP-${101 + employees.length}`;
+    const newEmp = {
+      id: newId,
+      loginId: newId,
+      empId: newId,
+      name: payload.name.trim(),
+      title: payload.title,
+      department: payload.department,
+      team: payload.team || 'Core Operations',
+      employmentType: payload.employmentType || 'Full-Time',
+      experience: payload.experience || '2.0 Yrs',
+      hourlyRate: Math.round((Number(payload.monthlySalary) || 30000) / 160),
+      monthlySalary: Number(payload.monthlySalary) || 30000,
+      initials: payload.name.trim().split(' ').map((n) => n[0]).join('').toUpperCase().slice(0, 2),
+      isAdminOrHr: false,
+      phone: payload.phone || '+91 98200 11223',
+      email: `${payload.name.trim().toLowerCase().replace(/\s+/g, '.')}@tibeallianz.com`,
+      address: payload.address || 'Room No. 471, Sector 18, Kopar Khairane, Navi Mumbai 400709',
+      dob: payload.dob || '1999-12-09',
+      marriageAnniversary: payload.marriageAnniversary || '',
+      joiningDate: payload.joiningDate || '2026-12-08',
+      bloodGroup: payload.bloodGroup || 'O+',
+      workingDays: 'Mon – Sat',
+      weeklyOff: 'Sunday',
+      halfDay: 'Saturday',
+      statutoryFlags: payload.statutoryFlags || { epf: false, esi: false, pt: false, tds: false },
+      leaveBalances: { sick: 6, casual: 6, earned: 12, compOff: 0, event: 2, paid: 26, lop: 0 },
     };
-  }, [companyInvoices, companyExpenses]);
+    setEmployees((prev) => [newEmp, ...prev]);
+    triggerToast(`Created 360° profile for ${newEmp.name} (${newEmp.empId})!`);
+  };
 
-  // ==================== MODULE-WISE PENDING-VS-COMPLETED DASHBOARD CARDS ====================
-  const modulePendingDashboard = useMemo(() => {
-    if (activeSuite === 'crm') {
-      const pendingQuotes = companyEstimates.filter((e) => e.status !== 'Converted to Deal').length;
-      const openTickets = companyTickets.filter((t) => t.status !== 'Resolved').length;
-      const unpaidClientInvoices = companyInvoices.filter((i) => i.status !== 'Paid');
-      const unpaidSum = unpaidClientInvoices.reduce((s, i) => s + Number(i.total || 0), 0);
-      return {
-        title: `CRM Pending & Client Payment Follow-Up Dashboard — ${currentCompany.shortName}`,
-        gradient: 'from-blue-600 via-indigo-600 to-violet-700',
-        cards: [
-          {
-            id: 'crm-p1',
-            label: '1. Pending Client Payments',
-            value: `₹${unpaidSum.toLocaleString('en-IN')} (${unpaidClientInvoices.length} Inv)`,
-            sub: unpaidClientInvoices[0] ? `Overdue: ${unpaidClientInvoices[0].client}` : 'All client invoices paid',
-            tone: unpaidClientInvoices.length > 0 ? 'rose' : 'emerald',
-            btnLabel: 'Send Payment SMS',
-            onAction: () => {
-              const targetClient = unpaidClientInvoices[0]?.client || 'DataPro Retail Systems';
-              sendAutomatedSmsAlert(
-                'Client Payment SMS & Email',
-                targetClient,
-                `Reminder: Invoice payment of ₹${unpaidSum.toLocaleString('en-IN')} is pending with ${currentCompany.name}.`
-              );
-            },
-          },
-          {
-            id: 'crm-p2',
-            label: '2. Pending Quotations',
-            value: `${pendingQuotes} Awaiting Sign-Off`,
-            sub: 'Convert proposals into active deals',
-            tone: pendingQuotes > 0 ? 'amber' : 'emerald',
-            btnLabel: 'View Quotes',
-            onAction: () => setSubTab('estimates'),
-          },
-          {
-            id: 'crm-p3',
-            label: '3. Pending Support & AMC',
-            value: `${openTickets} Open • ${amcRenewals.length} AMC`,
-            sub: 'SLA tickets & renewal reminders',
-            tone: openTickets > 0 ? 'amber' : 'emerald',
-            btnLabel: 'Helpdesk & AMC',
-            onAction: () => setSubTab('tickets'),
-          },
-          {
-            id: 'crm-p4',
-            label: '4. Active Deals Pipeline',
-            value: `${companyDeals.length} Deals (₹24.4L)`,
-            sub: 'AI Win Score avg: 81%',
-            tone: 'blue',
-            btnLabel: 'Open Kanban',
-            onAction: () => setSubTab('pipeline'),
-          },
-        ],
-      };
-    }
+  const updateEmployeeStatutoryFlags = (empId, flags) => {
+    setEmployees((prev) => prev.map((e) => (e.empId === empId ? { ...e, statutoryFlags: flags } : e)));
+    triggerToast('Updated employee EPF / ESI / PT / TDS settings!');
+  };
 
-    if (activeSuite === 'accounts') {
-      const pendingInvoices = companyInvoices.filter((i) => i.status !== 'Paid');
-      const pendingChallans = complianceList.filter((c) => c.status !== 'Compliant');
-      const pendingPayouts = companyExpenses.filter((e) => e.status !== 'Paid');
-      return {
-        title: `Accounts & GST Pending Receivables / Payouts Dashboard — ${currentCompany.shortName}`,
-        gradient: 'from-emerald-600 via-teal-600 to-cyan-700',
-        cards: [
-          {
-            id: 'acc-p1',
-            label: '1. Pending Client Payments',
-            value: `₹${financialStats.pendingReceivables.toLocaleString('en-IN')}`,
-            sub: `${pendingInvoices.length} unpaid GST invoice(s)`,
-            tone: pendingInvoices.length > 0 ? 'rose' : 'emerald',
-            btnLabel: 'SMS Client Reminder',
-            onAction: () => {
-              const cl = pendingInvoices[0]?.client || 'DataPro Retail Systems';
-              sendAutomatedSmsAlert('GST Payment SMS', cl, `GST Invoice payment reminder for ₹${financialStats.pendingReceivables.toLocaleString('en-IN')}.`);
-            },
-          },
-          {
-            id: 'acc-p2',
-            label: '2. Pending Payout Queue',
-            value: `₹${financialStats.pendingPayouts.toLocaleString('en-IN')}`,
-            sub: `${pendingPayouts.length} HRMS & loan disbursals`,
-            tone: pendingPayouts.length > 0 ? 'amber' : 'emerald',
-            btnLabel: 'Disburse Now',
-            onAction: () => setSubTab('expenses'),
-          },
-          {
-            id: 'acc-p3',
-            label: '3. Pending Tax / PF Filings',
-            value: `${pendingChallans.length} Challan(s) Due`,
-            sub: 'EPF, ESIC & TDS compliance',
-            tone: pendingChallans.length > 0 ? 'amber' : 'emerald',
-            btnLabel: 'File Challans',
-            onAction: () => setSubTab('compliance'),
-          },
-          {
-            id: 'acc-p4',
-            label: '4. Net Profit (Completed)',
-            value: `₹${financialStats.netProfit.toLocaleString('en-IN')}`,
-            sub: `Collected: ₹${financialStats.collectedIncome.toLocaleString('en-IN')}`,
-            tone: 'emerald',
-            btnLabel: 'View Invoices',
-            onAction: () => setSubTab('invoices'),
-          },
-        ],
-      };
-    }
-
-    if (isEmployeeMode) {
-      const hasLoggedToday = companyTimesheets.some((t) => (t.date || '').includes('07 Dec'));
-      const myPendingReqs = companyRequests.filter((r) => r.status === 'Pending Approval').length;
-      return {
-        title: `${currentUser.name} (${currentUser.empId}) — My Pending Tasks, Celebrations & Stationery`,
-        gradient: 'from-indigo-600 via-blue-600 to-sky-600',
-        cards: [
-          {
-            id: 'emp-c1',
-            label: '1. Today Daily Task Status',
-            value: hasLoggedToday ? 'Completed ✓' : 'Pending Today',
-            sub: hasLoggedToday ? '07 Dec task entry saved' : 'Submit your daily tasks before 6:30 PM',
-            tone: hasLoggedToday ? 'emerald' : 'rose',
-            btnLabel: 'Log Tasks',
-            onAction: () => setSubTab('timesheet'),
-          },
-          {
-            id: 'emp-c2',
-            label: '2. Upcoming Celebrations',
-            value: `${urgentCelebrations.length} Tomorrow (08 Dec)`,
-            sub: urgentCelebrations[0] ? `${urgentCelebrations[0].name} (${urgentCelebrations[0].type})` : 'View team calendar',
-            tone: 'pink',
-            btnLabel: 'Send AI Wish',
-            onAction: () => setSubTab('events'),
-          },
-          {
-            id: 'emp-c3',
-            label: '3. 360° Stationery & Profile',
-            value: 'ID & Visiting Card Ready',
-            sub: 'Work Week, 7 Leave Types & Payslip',
-            tone: 'blue',
-            btnLabel: 'Open Profile',
-            onAction: () => setSubTab('profile'),
-          },
-          {
-            id: 'emp-c4',
-            label: '4. My Pending Requests',
-            value: `${myPendingReqs} Pending`,
-            sub: 'Leaves, expenses & salary advance',
-            tone: myPendingReqs > 0 ? 'amber' : 'emerald',
-            btnLabel: 'View Claims',
-            onAction: () => setSubTab('ess'),
-          },
-        ],
-      };
-    }
-
-    // HRM Admin / HR Manager Pending-vs-Completed Dashboard
-    const allReqs = filterByCompany(hrRequests);
-    const pendingApprovals = allReqs.filter((r) => r.status === 'Pending Approval');
-    const pendingLoans = filterByCompany(loansList).filter((l) => l.status === 'Pending Approval');
-
-    return {
-      title: `${currentUser.name} (${currentUser.title}) — HRM Pending Work & Automated SMS Alert Center`,
-      gradient: 'from-[#0b1736] via-blue-900 to-indigo-900',
-      cards: [
-        {
-          id: 'hrm-p1',
-          label: '1. Pending Approvals Queue',
-          value: `${pendingApprovals.length} Claims/Leaves • ${pendingLoans.length} Loan`,
-          sub: 'Includes Food > ₹500 & Salary Advance',
-          tone: pendingApprovals.length > 0 ? 'rose' : 'emerald',
-          btnLabel: 'Approve Now',
-          onAction: () => setSubTab('ess'),
-        },
-        {
-          id: 'hrm-p2',
-          label: '2. Pending Daily Task Logs',
-          value: `${pendingTaskEmployeesList.length} Staff Pending`,
-          sub: 'Send automated SMS reminder to log tasks',
-          tone: 'amber',
-          btnLabel: 'SMS Task Alert',
-          onAction: () =>
-            sendAutomatedSmsAlert(
-              'Employee Task SMS',
-              `${pendingTaskEmployeesList.length} Pending Employees`,
-              'Reminder from TIBE HR: Please submit your Daily Task Report & hours before 06:30 PM today.'
-            ),
-        },
-        {
-          id: 'hrm-p3',
-          label: '3. Late Arrival SMS Alerts',
-          value: `${lateEmployeesList.length} Late Flagged`,
-          sub: `Total Present Today: ${presentTodayMetrics.totalPresent}/${presentTodayMetrics.totalStrength}`,
-          tone: 'amber',
-          btnLabel: 'SMS Late Alert',
-          onAction: () =>
-            sendAutomatedSmsAlert(
-              'Late Arrival SMS',
-              lateEmployeesList.map((e) => e.name).join(', '),
-              'HR Attendance Notice: Late arrival recorded today. Please regularize or maintain 09:30 AM shift timing.'
-            ),
-        },
-        {
-          id: 'hrm-p4',
-          label: '4. Upcoming Celebrations',
-          value: `${urgentCelebrations.length} Tomorrow (08 Dec)`,
-          sub: 'Birthdays, Marriage & Work Anniversaries',
-          tone: 'pink',
-          btnLabel: 'Wish Team',
-          onAction: () => setSubTab('events'),
-        },
-      ],
+  // 5. Multi-Mode Client Visits (Train, Metro, Auto, Rapido, Bike, Cab + Route + UPI/Cash + Receipt)
+  const checkInClientVisit = (siteId, purpose) => {
+    const site = clientSites.find((s) => s.id === siteId) || clientSites[0];
+    const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const visit = {
+      id: `CV-${Date.now()}`,
+      empId: currentUser.empId,
+      employee: currentUser.name,
+      clientCompany: site.clientCompany,
+      locationName: site.locationName,
+      purpose: purpose || 'Client Meeting',
+      checkInTime: now,
+      checkOutTime: 'Active On-Site',
+      distanceM: 18,
+      expenseSummary: 'Pending Check-Out',
+      status: 'Checked In (On-Site)',
     };
-  }, [
-    activeSuite,
-    isEmployeeMode,
-    currentCompany,
-    companyEstimates,
-    companyTickets,
-    companyInvoices,
-    amcRenewals,
-    companyDeals,
-    complianceList,
-    companyExpenses,
-    financialStats,
-    companyTimesheets,
-    companyRequests,
-    currentUser,
-    urgentCelebrations,
-    hrRequests,
-    loansList,
-    pendingTaskEmployeesList,
-    lateEmployeesList,
-    presentTodayMetrics,
-    selectedCompanyId,
-  ]);
-
-  // Open AI Wish Composer Modal
-  const openAiWishModal = (ev) => {
-    const gen = AI_SUGGESTIONS.wishTemplates[ev.type] || AI_SUGGESTIONS.wishTemplates.Birthday;
-    setWishComposer({ event: ev, message: gen(ev.name, ev.companyName, ev.yearsLabel) });
+    setActiveVisitsMap((prev) => ({ ...prev, [currentUser.empId]: visit }));
+    setClientVisitLogs((prev) => [visit, ...prev]);
+    triggerToast(`Checked In at ${site.clientCompany} (18m inside 100m zone)!`);
   };
 
-  const handleSendAiWish = (e) => {
-    e.preventDefault();
-    if (!wishComposer) return;
-    setWishedIds((prev) => [...prev, wishComposer.event.uid]);
-    sendAutomatedSmsAlert(
-      `${wishComposer.event.type} Wish (SMS + Email)`,
-      wishComposer.event.name,
-      wishComposer.message
-    );
-    setWishComposer(null);
-  };
+  const checkOutClientVisit = ({
+    travelMode = 'Train + Auto',
+    route = 'Kopar Khairane → Client Site',
+    travelAmount = 0,
+    foodAmount = 0,
+    printingAmount = 0,
+    paymentMode = 'UPI',
+    receiptAttached = true,
+    submitClaim = true,
+  }) => {
+    const active = activeVisitsMap[currentUser.empId];
+    if (!active) return;
+    const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const tAmt = Number(travelAmount) || 0;
+    const fAmt = Number(foodAmount) || 0;
+    const pAmt = Number(printingAmount) || 0;
+    const total = tAmt + fAmt + pAmt;
+    const over500 = fAmt > 500;
+    const missingCashReceipt = paymentMode === 'Cash' && !receiptAttached;
 
-  // Payslip & Statutory Handlers
-  const openPayslipCustomizer = (emp) => {
-    const target = emp || companyEmployees[0] || employees[0];
-    if (!target) return;
-    setCustomPayslipEmpId(target.id);
-    setCustomPayMonth('December 2026');
-    setCustomPaidDays(target?.monthlyAttendance?.presentDays || 26);
-    setCustomTaxFlags({
-      epf: Boolean(target?.statutoryFlags?.epf),
-      esi: Boolean(target?.statutoryFlags?.esi),
-      pt: Boolean(target?.statutoryFlags?.pt),
-      tds: Boolean(target?.statutoryFlags?.tds),
-    });
-  };
+    const flagsText = [
+      `${paymentMode}`,
+      receiptAttached ? 'Receipt ✓' : 'No Receipt',
+      over500 ? '>₹500 Approval' : '',
+    ]
+      .filter(Boolean)
+      .join(' • ');
 
-  const handleSelectPayslipEmployee = (empId) => {
-    const target = (Array.isArray(employees) ? employees : []).find((e) => e.id === empId);
-    if (!target) return;
-    setCustomPayslipEmpId(target.id);
-    setCustomPaidDays(target?.monthlyAttendance?.presentDays || 26);
-    setCustomTaxFlags({
-      epf: Boolean(target?.statutoryFlags?.epf),
-      esi: Boolean(target?.statutoryFlags?.esi),
-      pt: Boolean(target?.statutoryFlags?.pt),
-      tds: Boolean(target?.statutoryFlags?.tds),
-    });
-  };
+    const expText =
+      submitClaim && total > 0
+        ? `${travelMode} (${route} = ₹${tAmt}) + Food ₹${fAmt}${pAmt > 0 ? ` + Print ₹${pAmt}` : ''} [${flagsText}]`
+        : 'No expense claimed';
 
-  const handleSaveEmployeeStatutoryFlags = (empId, newFlags) => {
-    setEmployees((prev) =>
-      (Array.isArray(prev) ? prev : []).map((e) => (e.id === empId ? { ...e, statutoryFlags: newFlags } : e))
-    );
-    triggerToast('Saved statutory deduction preferences to employee profile!');
-  };
-
-  const toggleInlineEmployeeFlag = (empId, flagKey) => {
-    setEmployees((prev) =>
-      (Array.isArray(prev) ? prev : []).map((e) => {
-        if (e.id !== empId) return e;
-        const curr = e.statutoryFlags || { epf: false, esi: false, pt: false, tds: false };
-        return { ...e, statutoryFlags: { ...curr, [flagKey]: !curr[flagKey] } };
-      })
-    );
-  };
-
-  const setInlineEmployeeAllOrNone = (empId, enableAll) => {
-    setEmployees((prev) =>
-      (Array.isArray(prev) ? prev : []).map((e) =>
-        e.id === empId
-          ? { ...e, statutoryFlags: { epf: enableAll, esi: enableAll, pt: enableAll, tds: enableAll } }
-          : e
+    setClientVisitLogs((prev) =>
+      prev.map((v) =>
+        v.id === active.id
+          ? { ...v, checkOutTime: now, travelMode, route, paymentMode, receiptAttached, expenseSummary: expText, status: 'Completed' }
+          : v
       )
     );
-    triggerToast(enableAll ? 'Enabled EPF, ESI, PT & TDS for employee.' : 'Set employee to Exempt (None).');
+
+    if (submitClaim && total > 0) {
+      setHrRequests((prev) => [
+        {
+          id: Date.now(),
+          category: 'Client Meetings & Travel',
+          type: over500
+            ? 'Client Visit Claim (Food > ₹500 Approval)'
+            : missingCashReceipt
+            ? 'Client Visit Claim (Cash Without Receipt)'
+            : 'Client Visit Claim',
+          empId: currentUser.empId,
+          employee: currentUser.name,
+          detail: `${active.clientCompany} • ${expText}`,
+          amount: total,
+          foodOverLimit: over500 || missingCashReceipt,
+          paymentMode,
+          receiptAttached,
+          status: 'Pending Approval',
+        },
+        ...prev,
+      ]);
+    }
+
+    setActiveVisitsMap((prev) => {
+      const copy = { ...prev };
+      delete copy[currentUser.empId];
+      return copy;
+    });
+    triggerToast(
+      over500
+        ? 'Checked Out! Food > ₹500 sent for HR/Director approval.'
+        : missingCashReceipt
+        ? 'Checked Out! Cash claim flagged for receipt verification.'
+        : 'Checked Out & multi-mode travel claim submitted!'
+    );
   };
 
-  // CRM Handlers
-  const handleAdvanceDeal = (dealId) => {
-    const stages = ['New', 'Qualified', 'Proposal', 'Negotiation', 'Won'];
-    setDeals((prev) =>
-      (Array.isArray(prev) ? prev : []).map((d) => {
-        if (d.id !== dealId) return d;
-        const idx = stages.indexOf(d.stage);
-        if (idx >= stages.length - 1) return d;
-        const nextStage = stages[idx + 1];
-        if (nextStage === 'Won') {
-          setProjects((pPrev) => [
-            {
-              id: Date.now(),
-              companyId: d.companyId || 'COMP-01',
-              name: d.title,
-              client: d.company,
-              progress: 15,
-              loggedHours: 12,
-              estimatedHours: 240,
-              milestone: 'Milestone 1: Kickoff & Architecture Sign-Off',
-              team: 'Vikram D., Sumit G., Divya D.',
-              deadline: '15 Jan 2027',
-            },
-            ...(Array.isArray(pPrev) ? pPrev : []),
-          ]);
-          triggerToast(`Deal WON (${d.company})! Auto-created active IT Project.`);
-        } else {
-          triggerToast(`Moved ${d.company} to ${nextStage}`);
-        }
+  // 6. Petty Cash & Employee Project Advance Actions
+  const issuePettyCashAdvance = ({ empId, projectId, advanceAmount, paymentMode, purpose }) => {
+    const emp = employees.find((e) => e.empId === empId) || employees[0];
+    const proj = deals.find((d) => d.id === projectId) || deals[0];
+    const amt = Math.max(500, Number(advanceAmount) || 5000);
+
+    const newAdv = {
+      id: `ADV-2026-0${pettyCashAdvances.length + 1}`,
+      date: '08 Dec 2026',
+      empId: emp.empId,
+      employee: emp.name,
+      projectId: proj.id,
+      projectName: proj.title,
+      purpose: purpose?.trim() || 'Client site travel & operational float',
+      advanceGiven: amt,
+      settledAmount: 0,
+      remainingBalance: amt,
+      paymentMode: paymentMode || 'UPI Transfer',
+      status: 'Active Advance',
+    };
+    setPettyCashAdvances((prev) => [newAdv, ...prev]);
+    triggerToast(`Issued ₹${amt.toLocaleString('en-IN')} advance to ${emp.name} (${newAdv.id})!`);
+  };
+
+  const settlePayoutFromAdvance = (payoutId) => {
+    const payout = accountPayouts.find((p) => p.id === payoutId);
+    if (!payout) return;
+    const amt = Number(payout.amount) || 0;
+
+    const matchingAdv =
+      pettyCashAdvances.find((a) => a.empId === payout.empId && a.remainingBalance >= amt) ||
+      pettyCashAdvances.find((a) => a.remainingBalance >= amt);
+
+    if (!matchingAdv) {
+      triggerToast('No active advance with enough balance—use Disburse Bank/UPI instead.');
+      return;
+    }
+
+    setPettyCashAdvances((prev) =>
+      prev.map((a) => {
+        if (a.id !== matchingAdv.id) return a;
+        const nextRem = Math.max(0, a.remainingBalance - amt);
         return {
-          ...d,
-          stage: nextStage,
-          timeline: [`07 Dec: Moved to "${nextStage}" stage`, ...(d.timeline || [])],
+          ...a,
+          settledAmount: a.settledAmount + amt,
+          remainingBalance: nextRem,
+          status: nextRem === 0 ? 'Fully Settled' : 'Active Advance',
         };
       })
     );
-  };
 
-  const handleConvertEstimate = (estId) => {
-    const est = (Array.isArray(estimates) ? estimates : []).find((e) => e.id === estId);
-    if (!est || est.status === 'Converted to Deal') return;
-    setEstimates((prev) => prev.map((e) => (e.id === estId ? { ...e, status: 'Converted to Deal' } : e)));
-    setDeals((prev) => [
-      {
-        id: Date.now(),
-        companyId: est.companyId || 'COMP-01',
-        company: est.client,
-        contactPerson: 'Authorized Signatory',
-        gstin: '27AABCV8810K1Z3',
-        title: est.title,
-        pipeline: 'IT Services',
-        stage: 'Proposal',
-        value: est.amount,
-        owner: currentUser.name,
-        winProb: '86%',
-        timeline: [`07 Dec: Quotation ${est.id} converted to active CRM Proposal`],
-      },
-      ...(Array.isArray(prev) ? prev : []),
-    ]);
-    triggerToast(`Quotation ${est.id} converted into active CRM Deal!`);
-  };
-
-  const handleCompleteProjectMilestone = (projId) => {
-    const target = (Array.isArray(projects) ? projects : []).find((p) => p.id === projId);
-    if (!target) return;
-    setProjects((prev) =>
-      prev.map((p) =>
-        p.id === projId
-          ? { ...p, progress: Math.min(100, (p.progress || 50) + 25), loggedHours: Math.min(p.estimatedHours || 240, (p.loggedHours || 100) + 40) }
-          : p
-      )
+    setAccountPayouts((prev) =>
+      prev.map((p) => (p.id === payoutId ? { ...p, status: `Adjusted vs ${matchingAdv.id}` } : p))
     );
-    const invNo = `INV-2026-${107 + (Array.isArray(invoices) ? invoices.length : 0)}`;
-    setInvoices((prev) => [
-      {
-        id: invNo,
-        companyId: target.companyId || 'COMP-01',
-        client: target.client,
-        project: `${target.name} — Milestone Billing`,
-        base: 175000,
-        gst: 31500,
-        total: 206500,
-        status: 'Sent',
-      },
-      ...(Array.isArray(prev) ? prev : []),
-    ]);
-    triggerToast(`Milestone signed off! Auto-generated 18% GST Invoice ${invNo} in Accounts.`);
+    triggerToast(`Adjusted ₹${amt.toLocaleString('en-IN')} against ${matchingAdv.employee}'s advance (${matchingAdv.id})!`);
   };
 
-  const loanPreviewCalc = useMemo(() => {
-    const policy = LOAN_POLICIES.find((p) => p.type === loanForm.loanType) || LOAN_POLICIES[0];
-    const P = Math.max(1000, Number(loanForm.principalAmount) || 10000);
-    const months = Math.max(1, Number(loanForm.tenureMonths) || 6);
-    const rate = policy.annualInterestPct;
-    const totalInterest = Math.round(P * (rate / 100) * (months / 12));
-    const totalRepayable = P + totalInterest;
-    const monthlyEmi = Math.round(totalRepayable / months);
-    return { policy, P, months, rate, totalInterest, totalRepayable, monthlyEmi };
-  }, [loanForm]);
+  // 7. Expenses, Leaves & Loans
+  const submitExpenseOrLeave = (item) => {
+    setHrRequests((prev) => [{ id: Date.now(), status: 'Pending Approval', ...item }, ...prev]);
+    triggerToast(`${item.type} submitted!`);
+  };
 
-  const handleApplyLoan = (e) => {
-    e.preventDefault();
+  const approveHrRequest = (reqId) => {
+    const target = hrRequests.find((r) => r.id === reqId);
+    setHrRequests((prev) => prev.map((r) => (r.id === reqId ? { ...r, status: 'Approved' } : r)));
+    if (target && Number(target.amount) > 0) {
+      setAccountPayouts((prev) => [
+        {
+          id: `PAY-${Date.now()}`,
+          empId: target.empId,
+          category: target.category,
+          desc: `${target.employee} — ${target.detail}`,
+          amount: Number(target.amount),
+          status: 'Pending Payout',
+        },
+        ...prev,
+      ]);
+    }
+    triggerToast('Approved & synced to Accounts Payouts!');
+  };
+
+  const applyForLoan = ({ loanType, principalAmount, tenureMonths, reason }) => {
+    const policy = LOAN_POLICIES.find((p) => p.type === loanType) || LOAN_POLICIES[0];
+    const P = Number(principalAmount) || 25000;
+    const months = Number(tenureMonths) || 6;
+    const totalRepayable = P + Math.round(P * (policy.annualInterestPct / 100) * (months / 12));
+    const monthlyEmi = Math.round(totalRepayable / months);
+    const isAdmin = currentUser.isAdminOrHr;
+
     const newLoan = {
-      id: `LN-2026-0${(Array.isArray(loansList) ? loansList.length : 0) + 1}`,
-      companyId: selectedCompanyId === 'ALL' ? 'COMP-01' : selectedCompanyId,
+      id: `LN-2026-0${loansList.length + 1}`,
       empId: currentUser.empId,
       employee: currentUser.name,
-      dept: currentUser.department,
-      loanType: loanPreviewCalc.policy.type,
-      principalAmount: loanPreviewCalc.P,
-      interestRatePct: loanPreviewCalc.rate,
-      tenureMonths: loanPreviewCalc.months,
-      monthlyEmi: loanPreviewCalc.monthlyEmi,
+      department: currentUser.department,
+      loanType,
+      principalAmount: P,
+      interestRatePct: policy.annualInterestPct,
+      tenureMonths: months,
+      monthlyEmi,
       paidInstallments: 0,
-      remainingBalance: loanPreviewCalc.totalRepayable,
-      reason: loanForm.reason.trim() || 'Employee financial assistance',
-      appliedDate: '07 Dec 2026',
-      autoPayrollDeduct: true,
-      status: isEmployeeMode ? 'Pending Approval' : 'Active',
+      remainingBalance: totalRepayable,
+      reason: reason || 'Employee financial assistance',
+      status: isAdmin ? 'Active' : 'Pending Approval',
     };
-    setLoansList((prev) => [newLoan, ...(Array.isArray(prev) ? prev : [])]);
-    setActiveModal(null);
-    triggerToast(isEmployeeMode ? `Loan application (${newLoan.id}) submitted!` : `Loan ${newLoan.id} sanctioned!`);
+    setLoansList((prev) => [newLoan, ...prev]);
+    if (isAdmin) {
+      setAccountPayouts((prev) => [
+        {
+          id: `PAY-${Date.now()}`,
+          empId: newLoan.empId,
+          category: 'Employee Loan Disbursal',
+          desc: `${newLoan.employee} — ${newLoan.loanType} (${newLoan.id})`,
+          amount: P,
+          status: 'Pending Payout',
+        },
+        ...prev,
+      ]);
+    }
+    triggerToast(isAdmin ? `Loan ${newLoan.id} sanctioned & queued in Accounts!` : `Loan application ${newLoan.id} submitted!`);
   };
 
-
-  const value = {
-    activeLoginId,
-    setActiveLoginId,
-    selectedCompanyId,
-    setSelectedCompanyId,
-    activeSuite,
-    setActiveSuite,
-    subTab,
-    setSubTab,
-    mobileMenuOpen,
-    setMobileMenuOpen,
-    loginModalOpen,
-    setLoginModalOpen,
-    notificationDrawerOpen,
-    setNotificationDrawerOpen,
-    deptFilter,
-    setDeptFilter,
-    empSearchQuery,
-    setEmpSearchQuery,
-    aiPromptMode,
-    setAiPromptMode,
-    currentUser,
-    isEmployeeMode,
-    currentCompany,
-    currentSuiteTabs,
-    employees,
-    setEmployees,
-    loansList,
-    setLoansList,
-    clientSites,
-    clientVisitLogs,
-    setClientVisitLogs,
-    activeVisitsMap,
-    setActiveVisitsMap,
-    attendanceLogs,
-    setAttendanceLogs,
-    timesheetEntries,
-    setTimesheetEntries,
-    weeklySubmissions,
-    setWeeklySubmissions,
-    hrRequests,
-    setHrRequests,
-    punchedInMap,
-    setPunchedInMap,
-    alertNotifications,
-    setAlertNotifications,
-    wishedIds,
-    setWishedIds,
-    wishComposer,
-    setWishComposer,
-    deals,
-    setDeals,
-    estimates,
-    setEstimates,
-    projects,
-    setProjects,
-    tickets,
-    setTickets,
-    amcRenewals,
-    complianceList,
-    setComplianceList,
-    invoices,
-    setInvoices,
-    expenses,
-    setExpenses,
-    pipelineFilter,
-    setPipelineFilter,
-    selectedDealDrawer,
-    setSelectedDealDrawer,
-    previewInvoiceModal,
-    setPreviewInvoiceModal,
-    inspectEmployeeProfile,
-    setInspectEmployeeProfile,
-    profileSectionTab,
-    setProfileSectionTab,
-    customPayslipEmpId,
-    setCustomPayslipEmpId,
-    customTaxFlags,
-    setCustomTaxFlags,
-    customPayMonth,
-    setCustomPayMonth,
-    customPaidDays,
-    setCustomPaidDays,
-    safeClientSites,
-    selectedSiteId,
-    setSelectedSiteId,
-    visitPurpose,
-    setVisitPurpose,
-    travelMode,
-    setTravelMode,
-    travelKm,
-    setTravelKm,
-    travelAmount,
-    setTravelAmount,
-    foodAmount,
-    setFoodAmount,
-    generalExpenseForm,
-    setGeneralExpenseForm,
-    loanForm,
-    setLoanForm,
-    newOnboard,
-    setNewOnboard,
-    todayWorkMode,
-    setTodayWorkMode,
-    payrollSteps,
-    setPayrollSteps,
-    payrollRun,
-    setPayrollRun,
-    activeModal,
-    setActiveModal,
-    toastMsg,
-    setToastMsg,
-    tsForm,
-    setTsForm,
-    leaveForm,
-    setLeaveForm,
-    newInvoiceForm,
-    setNewInvoiceForm,
-    newLeadForm,
-    setNewLeadForm,
-    selectedSite,
-    activeUserVisit,
-    isCurrentUserPunchedIn,
-    isFoodOver500,
-    triggerToast,
-    sendAutomatedSmsAlert,
-    filterByCompany,
-    companyEmployees,
-    celebrationsList,
-    urgentCelebrations,
-    filteredRosterEmployees,
-    deptCounts,
-    companyLoans,
-    companyAttendance,
-    companyTimesheets,
-    companyWeeklyReports,
-    companyRequests,
-    companyDeals,
-    companyEstimates,
-    companyProjects,
-    companyTickets,
-    companyInvoices,
-    companyExpenses,
-    lateEmployeesList,
-    pendingTaskEmployeesList,
-    myEmployeeProfile,
-    customPayslipEmp,
-    presentTodayMetrics,
-    weeklyStats,
-    financialStats,
-    modulePendingDashboard,
-    openAiWishModal,
-    handleSendAiWish,
-    openPayslipCustomizer,
-    handleSelectPayslipEmployee,
-    handleSaveEmployeeStatutoryFlags,
-    toggleInlineEmployeeFlag,
-    setInlineEmployeeAllOrNone,
-    handleAdvanceDeal,
-    handleConvertEstimate,
-    handleCompleteProjectMilestone,
-    loanPreviewCalc,
-    handleApplyLoan,
+  const approveLoan = (loanId) => {
+    const ln = loansList.find((l) => l.id === loanId);
+    setLoansList((prev) => prev.map((l) => (l.id === loanId ? { ...l, status: 'Active' } : l)));
+    if (ln) {
+      setAccountPayouts((prev) => [
+        {
+          id: `PAY-${Date.now()}`,
+          empId: ln.empId,
+          category: 'Employee Loan Disbursal',
+          desc: `${ln.employee} — ${ln.loanType} (${ln.id})`,
+          amount: ln.principalAmount,
+          status: 'Pending Payout',
+        },
+        ...prev,
+      ]);
+    }
+    triggerToast(`Loan ${loanId} approved & queued in Accounts!`);
   };
 
-  return <PortalContext.Provider value={value}>{children}</PortalContext.Provider>;
+  const deductLoanEmi = (loanId) => {
+    setLoansList((prev) =>
+      prev.map((l) => {
+        if (l.id !== loanId) return l;
+        const nextBal = Math.max(0, l.remainingBalance - l.monthlyEmi);
+        return {
+          ...l,
+          paidInstallments: Math.min(l.tenureMonths, l.paidInstallments + 1),
+          remainingBalance: nextBal,
+          status: nextBal === 0 ? 'Closed (Paid)' : 'Active',
+        };
+      })
+    );
+    triggerToast(`Monthly EMI deducted for ${loanId}!`);
+  };
+
+  const sendCelebrationWish = (uid, name) => {
+    setWishedIds((prev) => [...prev, uid]);
+    triggerToast(`AI Celebration Wish sent to ${name}!`);
+  };
+
+  // 8. CRM & Pre-Sales Actions (Including 4-Document Compliance Checklist)
+  const advanceDealStage = (dealId, stepDelta = 1) => {
+    const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    setDeals((prev) =>
+      prev.map((d) => {
+        if (d.id !== dealId) return d;
+        const currIdx = CRM_PIPELINE_STAGES.indexOf(d.stage);
+        const nextIdx = Math.min(CRM_PIPELINE_STAGES.length - 1, Math.max(0, currIdx + stepDelta));
+        if (nextIdx === currIdx) return d;
+        const nextStage = CRM_PIPELINE_STAGES[nextIdx];
+        const dept = STAGE_DEPARTMENT_MAP[nextStage] || 'Operations';
+        const updated = {
+          ...d,
+          stage: nextStage,
+          history: [
+            {
+              time: `08 Dec, ${nowTime}`,
+              stage: nextStage,
+              dept,
+              note: `Transitioned to "${nextStage}" by ${currentUser.name} (${dept}).`,
+            },
+            ...(d.history || []),
+          ],
+        };
+        if (selectedDealDrawer?.id === dealId) setSelectedDealDrawer(updated);
+        triggerToast(`${d.company} moved to ${nextStage}`);
+        return updated;
+      })
+    );
+  };
+
+  const updateDealFollowUp = (dealId, { nextFollowUpDate, followUpTask, processAhead }) => {
+    const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    setDeals((prev) =>
+      prev.map((d) => {
+        if (d.id !== dealId) return d;
+        const updated = {
+          ...d,
+          nextFollowUpDate: nextFollowUpDate || d.nextFollowUpDate,
+          followUpTask: followUpTask || d.followUpTask,
+          processAhead: processAhead || d.processAhead,
+          history: [
+            {
+              time: `08 Dec, ${nowTime}`,
+              stage: d.stage,
+              dept: currentUser.department,
+              note: `Follow-up scheduled (${nextFollowUpDate}): ${followUpTask} | Next: ${processAhead}`,
+            },
+            ...(d.history || []),
+          ],
+        };
+        if (selectedDealDrawer?.id === dealId) setSelectedDealDrawer(updated);
+        return updated;
+      })
+    );
+    triggerToast('Updated follow-up schedule & next process!');
+  };
+
+  const toggleProjectDocument = (projectId, docKey) => {
+    setDeals((prev) =>
+      prev.map((d) => {
+        if (d.id !== projectId) return d;
+        const currentDocs = d.docs || { workOrder: true, agreement: false, uatReport: false, completionCert: false };
+        return {
+          ...d,
+          docs: { ...currentDocs, [docKey]: !currentDocs[docKey] },
+        };
+      })
+    );
+    triggerToast('Updated Work Order document compliance status!');
+  };
+
+  const createNewDeal = ({
+    company,
+    title,
+    productName,
+    value,
+    stage,
+    nextFollowUpDate,
+    followUpTask,
+    processAhead,
+  }) => {
+    const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const initialStage = stage || 'Lead';
+    setDeals((prev) => [
+      {
+        id: `PRJ-${101 + prev.length}`,
+        company: company.trim(),
+        title: title.trim(),
+        productName: productName || 'TIBE 360° Enterprise ERP (HRMS + CRM + 18% GST)',
+        stage: initialStage,
+        value: Number(value) || 400000,
+        owner: currentUser.name,
+        progress: 15,
+        estimatedHours: 50,
+        nextFollowUpDate: nextFollowUpDate || '11 Dec 2026, 11:00 AM',
+        followUpTask: followUpTask || 'Product discovery & requirement demo',
+        processAhead: processAhead || 'Complete demo → Send 18% GST Quotation → Close deal',
+        docs: { workOrder: false, agreement: false, uatReport: false, completionCert: false },
+        assignedEmployees: [currentUser.name],
+        history: [
+          {
+            time: `08 Dec, ${nowTime}`,
+            stage: initialStage,
+            dept: STAGE_DEPARTMENT_MAP[initialStage] || 'Sales Department',
+            note: `Created by ${currentUser.name}.`,
+          },
+        ],
+      },
+      ...prev,
+    ]);
+    triggerToast(`Added "${company}" to CRM (${initialStage})!`);
+  };
+
+  const createEstimate = ({ client, title, baseAmount, validUntil }) => {
+    const base = Number(baseAmount) || 200000;
+    const gst = Math.round(base * 0.18);
+    setEstimates((prev) => [
+      {
+        id: `EST-2026-0${41 + prev.length}`,
+        client: client.trim(),
+        title: title.trim(),
+        baseAmount: base,
+        gstAmount: gst,
+        totalAmount: base + gst,
+        validUntil: validUntil || '30 Dec 2026',
+        nextFollowUp: '10 Dec 2026',
+        status: 'Sent to Client',
+      },
+      ...prev,
+    ]);
+    triggerToast(`Created GST Quotation for ${client}!`);
+  };
+
+  const convertEstimateToDeal = (estId) => {
+    const est = estimates.find((e) => e.id === estId);
+    if (!est || est.status === 'Converted to Deal') return;
+    setEstimates((prev) => prev.map((e) => (e.id === estId ? { ...e, status: 'Converted to Deal' } : e)));
+    createNewDeal({ company: est.client, title: est.title, value: est.baseAmount, stage: 'Proposal' });
+  };
+
+  const signOffProjectMilestone = (projectId) => {
+    const proj = deals.find((d) => d.id === projectId);
+    if (!proj) return;
+    const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    setDeals((prev) =>
+      prev.map((d) =>
+        d.id === projectId
+          ? {
+              ...d,
+              progress: Math.min(100, (d.progress || 50) + 25),
+              history: [
+                {
+                  time: `08 Dec, ${nowTime}`,
+                  stage: d.stage,
+                  dept: 'Accounts & Billing',
+                  note: `Milestone signed off by ${currentUser.name}; auto-generated 18% GST invoice.`,
+                },
+                ...(d.history || []),
+              ],
+            }
+          : d
+      )
+    );
+    const base = Math.round((proj.value || 400000) * 0.4);
+    const gst = Math.round(base * 0.18);
+    const tdsDeducted = Math.round(base * 0.02);
+    const total = base + gst;
+    setInvoices((prev) => [
+      {
+        id: `INV-2026-${101 + prev.length}`,
+        projectId: proj.id,
+        projectName: `${proj.title} (Milestone Billing)`,
+        client: proj.company,
+        base,
+        gst,
+        tdsDeducted,
+        total,
+        netReceivable: total - tdsDeducted,
+        paidAmount: 0,
+        utrRef: '',
+        status: 'Unpaid',
+        date: '08 Dec 2026',
+      },
+      ...prev,
+    ]);
+    triggerToast(`Milestone signed off! Auto-created 18% GST + 2% TDS invoice in Accounts.`);
+  };
+
+  const createTicket = ({ client, subject, priority, assignedTo }) => {
+    setTickets((prev) => [
+      {
+        id: `TKT-${108 + prev.length}`,
+        client,
+        subject,
+        priority: priority || 'Medium',
+        assignedTo: assignedTo || 'Sumit Gopanwar',
+        slaDue: 'Tomorrow, 05:00 PM',
+        status: 'Open',
+      },
+      ...prev,
+    ]);
+    triggerToast(`Support ticket logged for ${client}!`);
+  };
+
+  const resolveTicket = (ticketId) => {
+    setTickets((prev) => prev.map((t) => (t.id === ticketId ? { ...t, status: 'Resolved' } : t)));
+    triggerToast(`Ticket ${ticketId} marked Resolved!`);
+  };
+
+  // 9. Accounts Manpower, Hours, Tasks & Billing Ledger (With 2% TDS Math)
+  const linkedProjectLedger = useMemo(() => {
+    return deals.map((proj) => {
+      const logs = timesheetEntries.filter((t) => t.projectId === proj.id || t.project === proj.title);
+      const totalHours = logs.reduce((sum, t) => sum + Number(t.hours || 0), 0);
+      const hrmsEmployeeCost = logs.reduce((sum, t) => {
+        const emp = employees.find((u) => u.empId === t.empId);
+        return sum + Number(t.hours || 0) * (emp?.hourlyRate || 400);
+      }, 0);
+
+      const activeStaffSet = new Set([
+        ...(proj.assignedEmployees || []),
+        ...logs.map((l) => l.employee),
+      ]);
+      const manpowerCount = activeStaffSet.size;
+
+      const projInvoices = invoices.filter((inv) => inv.projectId === proj.id);
+      const totalInvoiced = projInvoices.reduce((sum, i) => sum + Number(i.total || 0), 0);
+      const paymentsReceived = projInvoices.reduce((sum, i) => sum + Number(i.paidAmount || 0), 0);
+      const pendingBalance = Math.max(0, totalInvoiced - paymentsReceived);
+
+      return {
+        ...proj,
+        manpowerCount,
+        manpowerNames: Array.from(activeStaffSet),
+        taskBreakdown: logs,
+        totalHours,
+        hrmsEmployeeCost,
+        totalInvoiced,
+        paymentsReceived,
+        pendingBalance,
+        netProjectMargin: paymentsReceived - hrmsEmployeeCost,
+      };
+    });
+  }, [deals, timesheetEntries, invoices, employees]);
+
+  const createProjectInvoice = ({ projectId, baseAmount, paidAmount, tdsApplicable = false }) => {
+    const proj = deals.find((d) => d.id === projectId) || deals[0];
+    const base = Number(baseAmount) || 100000;
+    const gst = Math.round(base * 0.18);
+    const tdsDeducted = tdsApplicable ? Math.round(base * 0.02) : 0;
+    const total = base + gst;
+    const netReceivable = total - tdsDeducted;
+    const paid = Math.min(netReceivable, Number(paidAmount) || 0);
+
+    setInvoices((prev) => [
+      {
+        id: `INV-2026-${101 + prev.length}`,
+        projectId: proj.id,
+        projectName: proj.title,
+        client: proj.company,
+        base,
+        gst,
+        tdsDeducted,
+        total,
+        netReceivable,
+        paidAmount: paid,
+        utrRef: paid >= netReceivable ? 'NEFT-INIT-SETTLED' : '',
+        status: paid >= netReceivable ? 'Paid' : paid > 0 ? 'Partial' : 'Unpaid',
+        date: '08 Dec 2026',
+      },
+      ...prev,
+    ]);
+
+    if (tdsDeducted > 0) {
+      setComplianceList((prev) =>
+        prev.map((c) =>
+          c.code === 'TDS' ? { ...c, amount: Number(c.amount || 0) + tdsDeducted } : c
+        )
+      );
+    }
+
+    triggerToast(
+      tdsDeducted > 0
+        ? `Created 18% GST Invoice (2% TDS ₹${tdsDeducted.toLocaleString('en-IN')} logged to Compliance)!`
+        : `Created 18% GST Invoice for ${proj.company}!`
+    );
+  };
+
+  const recordFullPayment = (invoiceId, utrRef = 'NEFT-HDFC-884120') => {
+    setInvoices((prev) =>
+      prev.map((inv) => {
+        if (inv.id !== invoiceId) return inv;
+        const targetCollect = inv.netReceivable ?? inv.total;
+        return {
+          ...inv,
+          paidAmount: targetCollect,
+          utrRef,
+          status: 'Paid',
+        };
+      })
+    );
+    triggerToast(`Payment settled for ${invoiceId} (Ref: ${utrRef})!`);
+  };
+
+  const disburseAccountPayout = (payoutId) => {
+    setAccountPayouts((prev) => prev.map((p) => (p.id === payoutId ? { ...p, status: 'Paid' } : p)));
+    triggerToast(`Disbursed payout ${payoutId}!`);
+  };
+
+  const fileComplianceChallan = (code) => {
+    setComplianceList((prev) => prev.map((c) => (c.code === code ? { ...c, status: 'Compliant' } : c)));
+    triggerToast(`${code} statutory challan filed & marked Compliant!`);
+  };
+
+  const resetDemoStorage = () => {
+    localStorage.clear();
+    window.location.reload();
+  };
+
+  return (
+    <PortalContext.Provider
+      value={{
+        users: employees,
+        employees,
+        currentUser,
+        isSignedOut,
+        setIsSignedOut,
+        switchUser,
+        activeSuite,
+        setActiveSuite,
+        subTab,
+        setSubTab,
+        currentUserAttendance,
+        handleCheckIn,
+        handleCheckOut,
+        timesheetEntries,
+        logDailyWork,
+        createEmployeeProfile,
+        updateEmployeeStatutoryFlags,
+        clientSites,
+        clientVisitLogs,
+        activeUserVisit: activeVisitsMap[currentUser.empId] || null,
+        checkInClientVisit,
+        checkOutClientVisit,
+        pettyCashAdvances,
+        issuePettyCashAdvance,
+        settlePayoutFromAdvance,
+        loansList,
+        applyForLoan,
+        approveLoan,
+        deductLoanEmi,
+        hrRequests,
+        submitExpenseOrLeave,
+        approveHrRequest,
+        wishedIds,
+        sendCelebrationWish,
+        preSalesProducts,
+        setPreSalesProducts,
+        deals,
+        advanceDealStage,
+        updateDealFollowUp,
+        toggleProjectDocument,
+        createNewDeal,
+        selectedDealDrawer,
+        setSelectedDealDrawer,
+        estimates,
+        createEstimate,
+        convertEstimateToDeal,
+        signOffProjectMilestone,
+        tickets,
+        createTicket,
+        resolveTicket,
+        amcRenewals,
+        invoices,
+        linkedProjectLedger,
+        createProjectInvoice,
+        recordFullPayment,
+        accountPayouts,
+        disburseAccountPayout,
+        complianceList,
+        fileComplianceChallan,
+        resetDemoStorage,
+        toastMsg,
+        triggerToast,
+      }}
+    >
+      {children}
+    </PortalContext.Provider>
+  );
 }
