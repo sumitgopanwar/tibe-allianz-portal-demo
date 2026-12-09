@@ -4,9 +4,9 @@ import { CRM_PIPELINE_STAGES, STAGE_DEPARTMENT_MAP, LOAN_POLICIES } from '../con
 
 const DEFAULT_EMPLOYEES = [
   {
-    id: 'ADM-01', loginId: 'ADM-01', empId: 'ADM-01', name: 'Gaurav Sir', title: 'Super Admin / Director',
+    id: 'ADM-01', loginId: 'ADM-01', password: 'tibe@2026', empId: 'ADM-01', name: 'Gaurav Tibe', title: 'Director / Super Admin',
     department: 'Management', team: 'Executive Leadership Board', employmentType: 'Full-Time', experience: '11.5 Yrs',
-    hourlyRate: 1200, monthlySalary: 150000, initials: 'GS', isAdminOrHr: true,
+    hourlyRate: 1200, monthlySalary: 150000, initials: 'GT', isAdminOrHr: true, canManageProfiles: true, isDirector: true,
     phone: '+91 98210 33412', email: 'gaurav@tibeallianz.com', address: 'Sector 14, Sanpada, Navi Mumbai',
     dob: '1988-06-15', marriageAnniversary: '2016-12-09', joiningDate: '2018-04-01', bloodGroup: 'O+',
     workingDays: 'Mon – Sat', weeklyOff: 'Sunday', halfDay: 'Saturday',
@@ -14,84 +14,74 @@ const DEFAULT_EMPLOYEES = [
     leaveBalances: { sick: 7, casual: 8, earned: 18, compOff: 2, event: 2, paid: 37, lop: 0 },
   },
   {
-    id: 'HR-01', loginId: 'HR-01', empId: 'HR-01', name: 'Ananya Sharma', title: 'HR Manager',
+    id: 'HR-01', loginId: 'HR-01', password: 'hr@2026', empId: 'HR-01', name: 'Sanjana', title: 'HR Head',
     department: 'HR Department', team: 'PeopleOS & Talent Ops', employmentType: 'Full-Time', experience: '6.0 Yrs',
-    hourlyRate: 650, monthlySalary: 72000, initials: 'AS', isAdminOrHr: true,
-    phone: '+91 98331 55019', email: 'ananya.hr@tibeallianz.com', address: 'Sector 19, Kharghar, Navi Mumbai',
+    hourlyRate: 650, monthlySalary: 72000, initials: 'SJ', isAdminOrHr: true, canManageProfiles: true, isDirector: false,
+    phone: '+91 98331 55019', email: 'sanjana.hr@tibeallianz.com', address: 'Sector 19, Kharghar, Navi Mumbai',
     dob: '1994-05-10', marriageAnniversary: '2020-11-22', joiningDate: '2023-03-01', bloodGroup: 'AB+',
     workingDays: 'Mon – Sat', weeklyOff: 'Sunday', halfDay: 'Saturday',
     statutoryFlags: { epf: true, esi: false, pt: true, tds: true },
     leaveBalances: { sick: 6, casual: 7, earned: 15, compOff: 1, event: 2, paid: 31, lop: 0 },
   },
   {
-    id: 'SLS-01', loginId: 'SLS-01', empId: 'SLS-01', name: 'Rohit Verma', title: 'Sales Head',
-    department: 'Sales Department', team: 'Enterprise B2B Sales & Pre-Sales', employmentType: 'Full-Time', experience: '7.8 Yrs',
-    hourlyRate: 700, monthlySalary: 78000, initials: 'RV', isAdminOrHr: true,
-    phone: '+91 99204 61822', email: 'rohit.sales@tibeallianz.com', address: 'Powai, Mumbai',
-    dob: '1993-09-18', marriageAnniversary: '2021-02-14', joiningDate: '2022-08-10', bloodGroup: 'B+',
-    workingDays: 'Mon – Sat', weeklyOff: 'Sunday', halfDay: 'Saturday',
-    statutoryFlags: { epf: true, esi: false, pt: true, tds: true },
-    leaveBalances: { sick: 6, casual: 7, earned: 14, compOff: 2, event: 2, paid: 31, lop: 0 },
-  },
-  {
-    id: 'FIN-01', loginId: 'FIN-01', empId: 'FIN-01', name: 'Priya Nair', title: 'Accounts Manager',
+    id: 'FIN-01', loginId: 'FIN-01', password: 'acc@2026', empId: 'FIN-01', name: 'Namrata', title: 'Account Head',
     department: 'Accounts Department', team: 'Finance, GST & Payroll', employmentType: 'Full-Time', experience: '7.2 Yrs',
-    hourlyRate: 750, monthlySalary: 80000, initials: 'PN', isAdminOrHr: true,
-    phone: '+91 98209 55110', email: 'priya.accounts@tibeallianz.com', address: 'Sector 11, CBD Belapur, Navi Mumbai',
+    hourlyRate: 750, monthlySalary: 80000, initials: 'NM', isAdminOrHr: true, canManageProfiles: true, isDirector: false,
+    phone: '+91 98209 55110', email: 'namrata.accounts@tibeallianz.com', address: 'Sector 11, CBD Belapur, Navi Mumbai',
     dob: '1992-11-02', marriageAnniversary: '2019-04-20', joiningDate: '2022-01-15', bloodGroup: 'A-',
     workingDays: 'Mon – Sat', weeklyOff: 'Sunday', halfDay: 'Saturday',
     statutoryFlags: { epf: true, esi: false, pt: true, tds: true },
     leaveBalances: { sick: 6, casual: 7, earned: 16, compOff: 1, event: 2, paid: 32, lop: 0 },
   },
   {
-    id: 'EMP-101', loginId: 'EMP-101', empId: 'EMP-101', name: 'Sumit Gopanwar', title: 'IT Developer Intern',
+    id: 'IT-01', loginId: 'IT-01', password: 'it@2026', empId: 'IT-01', name: 'Dinesh', title: 'IT Team Head',
+    department: 'IT Department', team: 'Core HRMS & ERP Engineering', employmentType: 'Full-Time', experience: '7.8 Yrs',
+    hourlyRate: 800, monthlySalary: 85000, initials: 'DN', isAdminOrHr: true, canManageProfiles: true, isDirector: false,
+    phone: '+91 99204 61822', email: 'dinesh.it@tibeallianz.com', address: 'Powai, Mumbai',
+    dob: '1993-09-18', marriageAnniversary: '2021-02-14', joiningDate: '2022-08-10', bloodGroup: 'B+',
+    workingDays: 'Mon – Sat', weeklyOff: 'Sunday', halfDay: 'Saturday',
+    statutoryFlags: { epf: true, esi: false, pt: true, tds: true },
+    leaveBalances: { sick: 6, casual: 7, earned: 14, compOff: 2, event: 2, paid: 31, lop: 0 },
+  },
+  {
+    id: 'EMP-101', loginId: 'EMP-101', password: 'sumit@101', empId: 'EMP-101', name: 'Sumit', title: 'IT Developer Intern',
     department: 'IT Department', team: 'Core HRMS & ERP Web Squad', employmentType: 'Internship (Full-Time)', experience: '0.8 Yrs',
-    hourlyRate: 350, monthlySalary: 25000, initials: 'SG', isAdminOrHr: false,
-    phone: '+91 98201 44120', email: 'sumit.gopanwar@tibeallianz.com', address: 'Room No. 471, Sector 18, Kopar Khairane, Navi Mumbai',
+    hourlyRate: 350, monthlySalary: 25000, initials: 'SM', isAdminOrHr: false, canManageProfiles: false, isDirector: false,
+    phone: '+91 98201 44120', email: 'sumit@tibeallianz.com', address: 'Room No. 471, Sector 18, Kopar Khairane, Navi Mumbai',
     dob: '2002-08-24', marriageAnniversary: '', joiningDate: '2026-11-15', bloodGroup: 'O+',
     workingDays: 'Mon – Sat', weeklyOff: 'Sunday', halfDay: 'Saturday',
     statutoryFlags: { epf: false, esi: false, pt: false, tds: false },
     leaveBalances: { sick: 5, casual: 6, earned: 5, compOff: 2, event: 1, paid: 19, lop: 0 },
   },
   {
-    id: 'EMP-102', loginId: 'EMP-102', empId: 'EMP-102', name: 'Divya Devre', title: 'IT Developer Intern',
+    id: 'EMP-102', loginId: 'EMP-102', password: 'divya@102', empId: 'EMP-102', name: 'Divya', title: 'IT Developer Intern',
     department: 'IT Department', team: 'Core HRMS & ERP Web Squad', employmentType: 'Internship (Full-Time)', experience: '0.5 Yrs',
-    hourlyRate: 350, monthlySalary: 25000, initials: 'DD', isAdminOrHr: false,
-    phone: '+91 98192 77310', email: 'divya.devre@tibeallianz.com', address: 'Sector 12, Vashi, Navi Mumbai',
+    hourlyRate: 350, monthlySalary: 25000, initials: 'DV', isAdminOrHr: false, canManageProfiles: false, isDirector: false,
+    phone: '+91 98192 77310', email: 'divya@tibeallianz.com', address: 'Sector 12, Vashi, Navi Mumbai',
     dob: '2003-04-14', marriageAnniversary: '', joiningDate: '2026-11-18', bloodGroup: 'B+',
     workingDays: 'Mon – Sat', weeklyOff: 'Sunday', halfDay: 'Saturday',
     statutoryFlags: { epf: false, esi: false, pt: false, tds: false },
     leaveBalances: { sick: 4, casual: 6, earned: 4, compOff: 1, event: 1, paid: 16, lop: 0 },
   },
   {
-    id: 'EMP-103', loginId: 'EMP-103', empId: 'EMP-103', name: 'Urmil Ruia', title: 'IT Developer Intern',
+    id: 'EMP-103', loginId: 'EMP-103', password: 'urmil@103', empId: 'EMP-103', name: 'Urmil', title: 'IT Developer Intern',
     department: 'IT Department', team: 'Core HRMS & ERP Web Squad', employmentType: 'Internship (Full-Time)', experience: '0.5 Yrs',
-    hourlyRate: 350, monthlySalary: 25000, initials: 'UR', isAdminOrHr: false,
-    phone: '+91 97690 22198', email: 'urmil.ruia@tibeallianz.com', address: 'Sector 20, Nerul West, Navi Mumbai',
+    hourlyRate: 350, monthlySalary: 25000, initials: 'UR', isAdminOrHr: false, canManageProfiles: false, isDirector: false,
+    phone: '+91 97690 22198', email: 'urmil@tibeallianz.com', address: 'Sector 20, Nerul West, Navi Mumbai',
     dob: '2002-12-09', marriageAnniversary: '', joiningDate: '2026-11-18', bloodGroup: 'A+',
     workingDays: 'Mon – Sat', weeklyOff: 'Sunday', halfDay: 'Saturday',
     statutoryFlags: { epf: false, esi: false, pt: false, tds: false },
     leaveBalances: { sick: 4, casual: 5, earned: 4, compOff: 1, event: 1, paid: 15, lop: 1 },
   },
   {
-    id: 'EMP-104', loginId: 'EMP-104', empId: 'EMP-104', name: 'Rohan Kulkarni', title: 'Field Visit & Operations Exec',
-    department: 'Field Operations', team: 'MMR Client Visit & Demo Squad', employmentType: 'Full-Time', experience: '4.5 Yrs',
-    hourlyRate: 500, monthlySalary: 58000, initials: 'RK', isAdminOrHr: false,
-    phone: '+91 98192 77310', email: 'rohan.kulkarni@tibeallianz.com', address: 'Room No. 471, Sector 18, Kopar Khairane, Navi Mumbai',
+    id: 'EMP-104', loginId: 'EMP-104', password: 'rohit@104', empId: 'EMP-104', name: 'Rohit', title: 'Operation & Field Visit',
+    department: 'Field Operations', team: 'MMR Client Visit & Operations Squad', employmentType: 'Full-Time', experience: '4.5 Yrs',
+    hourlyRate: 500, monthlySalary: 58000, initials: 'RH', isAdminOrHr: false, canManageProfiles: false, isDirector: false,
+    phone: '+91 98192 77310', email: 'rohit.ops@tibeallianz.com', address: 'Room No. 471, Sector 18, Kopar Khairane, Navi Mumbai',
     dob: '1995-12-09', marriageAnniversary: '2021-12-11', joiningDate: '2023-12-09', bloodGroup: 'B+',
     workingDays: 'Mon – Sat', weeklyOff: 'Sunday', halfDay: 'None (Field Shift)',
     statutoryFlags: { epf: true, esi: false, pt: true, tds: true },
     leaveBalances: { sick: 5, casual: 6, earned: 12, compOff: 3, event: 2, paid: 28, lop: 0 },
-  },
-  {
-    id: 'EMP-105', loginId: 'EMP-105', empId: 'EMP-105', name: 'Siddharth Rao', title: 'Operations & Client Deployment Lead',
-    department: 'Field Operations', team: 'Enterprise Operations & UAT', employmentType: 'Full-Time', experience: '5.2 Yrs',
-    hourlyRate: 550, monthlySalary: 64000, initials: 'SR', isAdminOrHr: false,
-    phone: '+91 98209 55110', email: 'siddharth.rao@tibeallianz.com', address: 'Ghansoli, Navi Mumbai',
-    dob: '1994-07-22', marriageAnniversary: '2022-05-14', joiningDate: '2024-03-10', bloodGroup: 'O+',
-    workingDays: 'Mon – Sat', weeklyOff: 'Sunday', halfDay: 'None (Field Shift)',
-    statutoryFlags: { epf: true, esi: false, pt: true, tds: true },
-    leaveBalances: { sick: 6, casual: 7, earned: 14, compOff: 2, event: 2, paid: 31, lop: 0 },
   },
 ];
 
@@ -101,7 +91,7 @@ const INITIAL_PRESALES_PRODUCTS = [
     name: 'TIBE PeopleOS — Complete HRMS & Payroll Suite',
     category: 'HR Tech SaaS Product',
     startingPrice: 280000,
-    salesLeads: ['Rohit Verma', 'Rohan Kulkarni'],
+    salesLeads: ['Gaurav Tibe', 'Sanjana'],
     activeProspects: ['DataPro Retail Systems', 'Apex Logistics Mumbai'],
     pitchStatus: 'Live Product Demo Ready',
     highlights: '360° ID/Visiting Cards, Optional EPF/ESI/PT/TDS Payroll, Attendance & Loans',
@@ -111,8 +101,8 @@ const INITIAL_PRESALES_PRODUCTS = [
     name: 'TIBE FieldPulse — 100m Geo-Fence & Expense Tracker',
     category: 'Field Force Mobility Product',
     startingPrice: 195000,
-    salesLeads: ['Rohit Verma', 'Siddharth Rao'],
-    activeProspects: ['TechMatrix India Pvt Ltd', 'Metro Pharma Distributors'],
+    salesLeads: ['Rohit', 'Dinesh'],
+    activeProspects: ['TechMatrix India Pvt Ltd', 'Western Maritime Training Hub'],
     pitchStatus: 'POC & Field Trial Active',
     highlights: '100m Radius Client Check-In, Multi-Mode Travel (Train/Metro/Rapido/Auto) & ₹500 Food Cap',
   },
@@ -121,149 +111,395 @@ const INITIAL_PRESALES_PRODUCTS = [
     name: 'TIBE 360° Enterprise ERP (HRMS + CRM + 18% GST)',
     category: 'Flagship All-in-One ERP',
     startingPrice: 650000,
-    salesLeads: ['Gaurav Sir', 'Rohit Verma'],
+    salesLeads: ['Gaurav Tibe', 'Dinesh'],
     activeProspects: ['Vidarbha Agro & Infra (Nagpur)', 'Novatech Solutions Pvt Ltd'],
-    pitchStatus: 'Nagpur Adhiveshan Flagship Pitch',
-    highlights: 'Unified HRMS Timesheets ↔ 7-Stage CRM Pipeline ↔ Project Profit & GST Ledger',
+    pitchStatus: 'Flagship Enterprise Pitch',
+    highlights: 'Unified HRMS Timesheets ↔ Govt/Private CRM Pipeline ↔ Work Order & Cash Book Sync',
   },
 ];
 
+// 100% Safe Fictional Work Order & CRM Deals Data (Mapped to All Book1.xlsx Columns)
 const INITIAL_LINKED_DEALS = [
   {
     id: 'PRJ-101',
     company: 'Novatech Solutions Pvt Ltd',
     title: 'Enterprise ERP & HRMS Portal',
+    sector: 'Private',
+    state: 'Maharashtra',
+    location: 'BKC, Mumbai',
+    workCategory: '3) Enterprise ERP & HRMS Rollout',
+    activeStatus: 'Active',
+    concernPerson: 'Dinesh',
     productName: 'TIBE 360° Enterprise ERP (HRMS + CRM + 18% GST)',
     stage: 'Ongoing Project',
     value: 650000,
-    owner: 'Rohit Verma',
+    taxableValue: 550847,
+    gstAmount: 99153,
+    taxInvoiceNo: 'INV-2026-101',
+    partPayment: '50% Received',
+    tcsReceivable: 5508,
+    tdsReceivable: 11017,
+    securityAmt: 25000,
+    totalReceivableAmt: 633475,
+    balanceStatus: 'Active Milestone',
+    startDate: '01 Dec 2026',
+    finishDays: '45 Days',
+    fileMode: 'Both (Red File + Digital)',
+    requiredManpower: 4,
+    overtimeHours: 6.5,
+    owner: 'Dinesh',
     progress: 75,
     estimatedHours: 60,
     nextFollowUpDate: '10 Dec 2026, 11:30 AM',
     followUpTask: 'Milestone 2 UAT Demo & Sign-Off with Novatech CTO',
     processAhead: 'Complete QA sign-off → Move to Delivery → Raise Milestone 2 GST Invoice',
-    docs: { workOrder: true, agreement: true, uatReport: false, completionCert: false },
-    assignedEmployees: ['Sumit Gopanwar', 'Divya Devre', 'Siddharth Rao'],
+    docs: { workOrder: true, workCompletion: false, agreement: true, projectFile: true },
+    assignedEmployees: ['Dinesh', 'Sumit', 'Divya'],
     history: [
-      { time: '01 Dec, 10:00 AM', stage: 'Lead', dept: 'Sales Department', note: 'Inbound inquiry captured by Rohit Verma.' },
-      { time: '02 Dec, 03:15 PM', stage: 'Pre-Sales', dept: 'Pre-Sales & Product Demos', note: 'Scoped TIBE 360° Enterprise ERP.' },
-      { time: '04 Dec, 11:30 AM', stage: 'Proposal', dept: 'Sales & Commercials', note: 'Submitted ₹6,50,000 commercial quotation.' },
-      { time: '05 Dec, 05:00 PM', stage: 'Won', dept: 'Management Sign-Off', note: 'PO signed; handed over to IT & Operations.' },
-      { time: '08 Dec, 10:30 AM', stage: 'Ongoing Project', dept: 'IT & Field Delivery Team', note: 'Sprint 2 modules & payroll integration underway.' },
+      { time: '01 Dec, 10:00 AM', stage: 'Lead', dept: 'Management', note: 'Private sector inquiry captured by Gaurav Tibe.' },
+      { time: '09 Dec, 10:30 AM', stage: 'Ongoing Project', dept: 'IT Department', note: 'Sprint 2 modules led by Dinesh, Sumit & Divya.' },
     ],
   },
   {
     id: 'PRJ-102',
-    company: 'TechMatrix India Pvt Ltd',
-    title: 'Mobile Field Attendance & Geo-Fence App',
+    company: 'Western Maritime Training Institute',
+    title: 'Smart ID Card & Biometric Attendance System',
+    sector: 'Government',
+    state: 'Maharashtra',
+    location: 'Navi Mumbai',
+    workCategory: '1) Issue of Smart ID Cards',
+    activeStatus: 'Active',
+    concernPerson: 'Rohit',
     productName: 'TIBE FieldPulse — 100m Geo-Fence & Expense Tracker',
     stage: 'Delivery',
-    value: 480000,
-    owner: 'Rohan Kulkarni',
+    value: 240000,
+    taxableValue: 203390,
+    gstAmount: 36610,
+    taxInvoiceNo: 'INV-2026-102',
+    partPayment: 'Part Paid',
+    tcsReceivable: 2034,
+    tdsReceivable: 4068,
+    securityAmt: 12000,
+    totalReceivableAmt: 233898,
+    balanceStatus: 'Part Pending',
+    startDate: '15 Nov 2026',
+    finishDays: '25 Days',
+    fileMode: 'Physical Red File',
+    requiredManpower: 3,
+    overtimeHours: 4.0,
+    owner: 'Rohit',
     progress: 92,
     estimatedHours: 45,
     nextFollowUpDate: '09 Dec 2026, 04:00 PM',
-    followUpTask: 'On-site Thane plant handover & final acceptance certificate',
-    processAhead: 'Final sign-off tomorrow → Close project → Transition to Annual AMC',
-    docs: { workOrder: true, agreement: true, uatReport: true, completionCert: false },
-    assignedEmployees: ['Urmil Ruia', 'Rohan Kulkarni', 'Siddharth Rao'],
+    followUpTask: 'Biometric terminal UAT sign-off & Work Completion Certificate',
+    processAhead: 'Collect Work Completion Cert → Close Work Order → Release Security Deposit',
+    docs: { workOrder: true, workCompletion: true, agreement: true, projectFile: true },
+    assignedEmployees: ['Dinesh', 'Urmil', 'Rohit'],
     history: [
-      { time: '28 Nov, 11:00 AM', stage: 'Lead', dept: 'Sales Department', note: 'Field demo requested in Thane.' },
-      { time: '30 Nov, 02:00 PM', stage: 'Pre-Sales', dept: 'Pre-Sales & Product Demos', note: 'FieldPulse 100m geo-fence POC verified.' },
-      { time: '02 Dec, 04:00 PM', stage: 'Won', dept: 'Management Sign-Off', note: 'Deal won at ₹4,80,000.' },
-      { time: '08 Dec, 09:45 AM', stage: 'Delivery', dept: 'QA & Client Handover', note: 'UAT signed off; final handover scheduled.' },
+      { time: '15 Nov, 11:00 AM', stage: 'Won', dept: 'Management', note: 'Government tender awarded in Navi Mumbai.' },
+      { time: '09 Dec, 09:45 AM', stage: 'Delivery', dept: 'Field Operations', note: 'Smart ID cards & biometric devices installed.' },
     ],
   },
   {
     id: 'PRJ-103',
-    company: 'Vidarbha Agro & Infra (Nagpur)',
-    title: 'Multi-Branch ERP Rollout (12 Units)',
+    company: 'Gujarat Smart Port & Logistics Authority',
+    title: 'Multi-Gate Biometric & Visitor ERP Rollout',
+    sector: 'Government',
+    state: 'Gujarat',
+    location: 'Kandla, Gujarat',
+    workCategory: '2) Biometric Attendance Setup',
+    activeStatus: 'Active',
+    concernPerson: 'Gaurav Tibe',
     productName: 'TIBE 360° Enterprise ERP (HRMS + CRM + 18% GST)',
     stage: 'Proposal',
     value: 950000,
-    owner: 'Gaurav Sir',
+    taxableValue: 805085,
+    gstAmount: 144915,
+    taxInvoiceNo: 'PRO-2026-041',
+    partPayment: 'Awaiting PO',
+    tcsReceivable: 8051,
+    tdsReceivable: 16102,
+    securityAmt: 47500,
+    totalReceivableAmt: 925847,
+    balanceStatus: 'Tender Bid Submitted',
+    startDate: '15 Dec 2026',
+    finishDays: '60 Days',
+    fileMode: 'Digital PDF Only',
+    requiredManpower: 5,
+    overtimeHours: 0,
+    owner: 'Gaurav Tibe',
     progress: 40,
     estimatedHours: 80,
-    nextFollowUpDate: '09 Dec 2026, 02:30 PM',
-    followUpTask: 'Follow up with Managing Director on ₹9.5L + GST quotation',
-    processAhead: 'Close commercial negotiation → Move to Won → Kickoff Nagpur branch setup',
-    docs: { workOrder: false, agreement: false, uatReport: false, completionCert: false },
-    assignedEmployees: ['Sumit Gopanwar', 'Rohit Verma'],
+    nextFollowUpDate: '10 Dec 2026, 02:30 PM',
+    followUpTask: 'Technical & commercial bid review with Tender Committee',
+    processAhead: 'Win tender → Sign Work Order → Mobilize Gujarat deployment squad',
+    docs: { workOrder: false, workCompletion: false, agreement: false, projectFile: true },
+    assignedEmployees: ['Gaurav Tibe', 'Sumit'],
     history: [
-      { time: '05 Dec, 03:00 PM', stage: 'Lead', dept: 'Sales Department', note: 'Executive lead from Nagpur Adhiveshan.' },
-      { time: '06 Dec, 12:15 PM', stage: 'Pre-Sales', dept: 'Pre-Sales & Product Demos', note: 'Multi-branch ERP architecture demonstrated.' },
-      { time: '08 Dec, 10:15 AM', stage: 'Proposal', dept: 'Sales & Commercials', note: 'Formal ₹9.5L quotation shared; follow-up set.' },
+      { time: '05 Dec, 03:00 PM', stage: 'Proposal', dept: 'Management', note: 'Submitted ₹9.5L Govt tender quotation.' },
     ],
   },
   {
     id: 'PRJ-104',
-    company: 'DataPro Retail Systems',
+    company: 'DataPro Retail Systems Pvt Ltd',
     title: 'PeopleOS Payroll & Compliance Automation',
+    sector: 'Private',
+    state: 'Karnataka',
+    location: 'Bengaluru',
+    workCategory: '3) Enterprise ERP & HRMS Rollout',
+    activeStatus: 'Active',
+    concernPerson: 'Sanjana',
     productName: 'TIBE PeopleOS — Complete HRMS & Payroll Suite',
     stage: 'Pre-Sales',
     value: 360000,
-    owner: 'Rohit Verma',
+    taxableValue: 305085,
+    gstAmount: 54915,
+    taxInvoiceNo: 'EST-2026-042',
+    partPayment: 'Pre-Sales Demo',
+    tcsReceivable: 0,
+    tdsReceivable: 6102,
+    securityAmt: 0,
+    totalReceivableAmt: 353898,
+    balanceStatus: 'Demo Scheduled',
+    startDate: '20 Dec 2026',
+    finishDays: '30 Days',
+    fileMode: 'Digital PDF Only',
+    requiredManpower: 2,
+    overtimeHours: 0,
+    owner: 'Sanjana',
     progress: 25,
     estimatedHours: 35,
-    nextFollowUpDate: '10 Dec 2026, 03:00 PM',
+    nextFollowUpDate: '11 Dec 2026, 03:00 PM',
     followUpTask: 'Live product demo of optional EPF/ESI/PT/TDS payroll engine',
-    processAhead: 'Complete product demo → Generate formal quotation → Move to Proposal',
-    docs: { workOrder: false, agreement: false, uatReport: false, completionCert: false },
-    assignedEmployees: ['Divya Devre', 'Rohit Verma'],
+    processAhead: 'Complete product demo → Send 18% GST quote → Move to Proposal',
+    docs: { workOrder: false, workCompletion: false, agreement: false, projectFile: false },
+    assignedEmployees: ['Sanjana', 'Divya'],
     history: [
-      { time: '07 Dec, 11:20 AM', stage: 'Lead', dept: 'Sales Department', note: 'Inbound inquiry for 150-employee payroll.' },
-      { time: '08 Dec, 11:00 AM', stage: 'Pre-Sales', dept: 'Pre-Sales & Product Demos', note: 'Assigned PeopleOS product demo deck & sandbox.' },
+      { time: '07 Dec, 11:20 AM', stage: 'Pre-Sales', dept: 'HR Department', note: 'Inbound inquiry for 150-employee payroll.' },
     ],
   },
   {
     id: 'PRJ-105',
     company: 'Apex Logistics & Warehousing Pvt Ltd',
     title: 'Warehouse Workforce & Fleet Tracking ERP',
+    sector: 'Private',
+    state: 'Maharashtra',
+    location: 'Bhiwandi, Thane',
+    workCategory: '4) Cloud Hosting & SSL Security',
+    activeStatus: 'Active',
+    concernPerson: 'Rohit',
     productName: 'TIBE FieldPulse — 100m Geo-Fence & Expense Tracker',
     stage: 'Ongoing Project',
-    value: 540000,
-    owner: 'Rohan Kulkarni',
-    progress: 55,
+    value: 270000,
+    taxableValue: 228814,
+    gstAmount: 41186,
+    taxInvoiceNo: 'INV-2026-103',
+    partPayment: 'Done',
+    tcsReceivable: 0,
+    tdsReceivable: 0,
+    securityAmt: 10000,
+    totalReceivableAmt: 270000,
+    balanceStatus: 'Cleared',
+    startDate: '01 Dec 2026',
+    finishDays: '20 Days',
+    fileMode: 'Both (Red File + Digital)',
+    requiredManpower: 2,
+    overtimeHours: 3.5,
+    owner: 'Rohit',
+    progress: 65,
     estimatedHours: 50,
     nextFollowUpDate: '11 Dec 2026, 12:00 PM',
     followUpTask: 'Review Bhiwandi warehouse check-in logs with Operations Head',
-    processAhead: 'Finish field biometric sync → Move to Delivery → Raise 50% milestone bill',
-    docs: { workOrder: true, agreement: true, uatReport: false, completionCert: false },
-    assignedEmployees: ['Urmil Ruia', 'Rohan Kulkarni'],
+    processAhead: 'Finish biometric sync → Move to Delivery → Issue Completion Cert',
+    docs: { workOrder: true, workCompletion: false, agreement: true, projectFile: true },
+    assignedEmployees: ['Rohit', 'Urmil'],
     history: [
-      { time: '01 Dec, 02:00 PM', stage: 'Lead', dept: 'Sales Department', note: 'Field visit conducted by Rohan Kulkarni.' },
-      { time: '03 Dec, 04:30 PM', stage: 'Won', dept: 'Management Sign-Off', note: 'Signed ₹5.4L annual contract.' },
-      { time: '07 Dec, 10:00 AM', stage: 'Ongoing Project', dept: 'IT & Field Delivery Team', note: 'Warehouse geo-fencing & API sync active.' },
+      { time: '09 Dec, 10:00 AM', stage: 'Ongoing Project', dept: 'Field Operations', note: 'Warehouse geo-fencing & API sync active.' },
+    ],
+  },
+  {
+    id: 'PRJ-106',
+    company: 'Deccan Civic Portal Services',
+    title: 'Legacy Citizen Grievance Portal (Completed)',
+    sector: 'Government',
+    state: 'Delhi NCR',
+    location: 'New Delhi',
+    workCategory: '6) Custom Web & Portal Development',
+    activeStatus: 'Inactive',
+    concernPerson: 'Dinesh',
+    productName: 'TIBE 360° Enterprise ERP (HRMS + CRM + 18% GST)',
+    stage: 'Closed',
+    value: 185000,
+    taxableValue: 156780,
+    gstAmount: 28220,
+    taxInvoiceNo: 'INV-2025-089',
+    partPayment: 'Done',
+    tcsReceivable: 1568,
+    tdsReceivable: 3136,
+    securityAmt: 9250,
+    totalReceivableAmt: 180296,
+    balanceStatus: 'Cleared',
+    startDate: '10 Oct 2026',
+    finishDays: '20 Days',
+    fileMode: 'Physical Red File',
+    requiredManpower: 2,
+    overtimeHours: 2.0,
+    owner: 'Dinesh',
+    progress: 100,
+    estimatedHours: 30,
+    nextFollowUpDate: 'Completed',
+    followUpTask: 'Contract closed & archived in Red File',
+    processAhead: 'Closed — Eligible for Annual AMC Renewal',
+    docs: { workOrder: true, workCompletion: true, agreement: true, projectFile: true },
+    assignedEmployees: ['Dinesh', 'Sumit'],
+    history: [
+      { time: '30 Nov, 05:00 PM', stage: 'Closed', dept: 'Management', note: 'Work Completion Certificate issued & balance cleared.' },
     ],
   },
 ];
 
+const INITIAL_RENEWALS = [
+  {
+    id: 'REN-01',
+    category: 'Certification',
+    client: 'Western Maritime Training Institute',
+    itemName: 'STQC Security Audit & Wildcard SSL Certificate Renewal',
+    expiryDate: '18 Dec 2026',
+    amount: 35000,
+    owner: 'Dinesh',
+    status: 'Due in 9 Days',
+  },
+  {
+    id: 'REN-02',
+    category: 'AMC Renewal',
+    client: 'Novatech Solutions Pvt Ltd',
+    itemName: 'Annual ERP Cloud Hosting, DB Backup & SLA AMC',
+    expiryDate: '24 Dec 2026',
+    amount: 145000,
+    owner: 'Gaurav Tibe',
+    status: 'Due in 15 Days',
+  },
+  {
+    id: 'REN-03',
+    category: 'Certification',
+    client: 'TIBE Allianz Internal Compliance',
+    itemName: 'ISO 27001 & Class-3 Tender DSC Token Renewal',
+    expiryDate: '05 Jan 2027',
+    amount: 18500,
+    owner: 'Sanjana',
+    status: 'Upcoming',
+  },
+  {
+    id: 'REN-04',
+    category: 'Reminder',
+    client: 'Gujarat Smart Port & Logistics Authority',
+    itemName: 'EMD Security Deposit & Tender Bid Validity Reminder',
+    expiryDate: '15 Dec 2026',
+    amount: 47500,
+    owner: 'Namrata',
+    status: 'Urgent Reminder',
+  },
+];
+
+const INITIAL_PURCHASE_BILLS = [
+  {
+    id: 'PUR-2026-01',
+    date: '03 Dec 2026',
+    vendor: 'CloudCore AWS India Hosting',
+    category: 'Cloud & SSL Hosting',
+    project: 'Enterprise ERP & HRMS Portal',
+    baseAmount: 28000,
+    gstAmount: 5040,
+    totalAmount: 33040,
+    status: 'Paid',
+  },
+  {
+    id: 'PUR-2026-02',
+    date: '06 Dec 2026',
+    vendor: 'SecurePrint Smart Card Tech',
+    category: 'Smart ID Cards & Printing',
+    project: 'Smart ID Card & Biometric Attendance System',
+    baseAmount: 18500,
+    gstAmount: 3330,
+    totalAmount: 21830,
+    status: 'Payable',
+  },
+  {
+    id: 'PUR-2026-03',
+    date: '08 Dec 2026',
+    vendor: 'BioMetric Devices Mumbai Pvt Ltd',
+    category: 'Biometric Hardware',
+    project: 'Smart ID Card & Biometric Attendance System',
+    baseAmount: 32000,
+    gstAmount: 5760,
+    totalAmount: 37760,
+    status: 'Payable',
+  },
+];
+
+const INITIAL_CASH_BOOK = [
+  {
+    id: 'CB-03',
+    date: '09 Dec 2026',
+    projectId: 'PRJ-102',
+    projectName: 'Smart ID Card & Biometric Attendance System',
+    particular: 'Rohit — Smart ID Card Lanyard Printing & Field Transit',
+    debit: 3200,
+    credit: 0,
+    transferredAmount: 0,
+    receivable: 0,
+    personalUse: 0,
+    balAvailable: 64300,
+    note: 'Approved Work Order operational float (Receipts verified)',
+  },
+  {
+    id: 'CB-02',
+    date: '05 Dec 2026',
+    projectId: 'PRJ-101',
+    projectName: 'Enterprise ERP & HRMS Portal',
+    particular: 'Dinesh — STQC Sandbox & SSL Library Procurement',
+    debit: 12500,
+    credit: 0,
+    transferredAmount: 12500,
+    receivable: 0,
+    personalUse: 0,
+    balAvailable: 67500,
+    note: 'Transferred via UPI for Novatech security setup',
+  },
+  {
+    id: 'CB-01',
+    date: '01 Dec 2026',
+    projectId: 'PRJ-101',
+    projectName: 'Opening Cash Float (2026-27)',
+    particular: 'Opening Cash Book Balance',
+    debit: 0,
+    credit: 80000,
+    transferredAmount: 0,
+    receivable: 0,
+    personalUse: 0,
+    balAvailable: 80000,
+    note: 'Monthly Petty Cash & Project Float Opening Balance',
+  },
+];
+
 const INITIAL_TIMESHEETS = [
-  { id: 'TS-101', empId: 'EMP-101', employee: 'Sumit Gopanwar', dept: 'IT Department', date: '08 Dec 2026', dayGroup: 'Today (Tue, 08 Dec)', projectId: 'PRJ-101', project: 'Enterprise ERP & HRMS Portal', hours: 5.0, tasks: 'Built HR Insights Dashboard pie chart, calendar, and linked CRM follow-up pipeline.' },
-  { id: 'TS-102', empId: 'EMP-102', employee: 'Divya Devre', dept: 'IT Department', date: '08 Dec 2026', dayGroup: 'Today (Tue, 08 Dec)', projectId: 'PRJ-101', project: 'Enterprise ERP & HRMS Portal', hours: 4.5, tasks: 'Configured PeopleOS payroll deductions (EPF/ESI/PT/TDS) & printable payslip UI.' },
-  { id: 'TS-103', empId: 'EMP-103', employee: 'Urmil Ruia', dept: 'IT Department', date: '08 Dec 2026', dayGroup: 'Today (Tue, 08 Dec)', projectId: 'PRJ-102', project: 'Mobile Field Attendance & Geo-Fence App', hours: 6.0, tasks: 'Completed Thane UAT verification and tested 100m client check-in logs.' },
-  { id: 'TS-104', empId: 'EMP-104', employee: 'Rohan Kulkarni', dept: 'Field Operations', date: '08 Dec 2026', dayGroup: 'Today (Tue, 08 Dec)', projectId: 'PRJ-105', project: 'Warehouse Workforce & Fleet Tracking ERP', hours: 5.5, tasks: 'On-site client visit at Bhiwandi & Kopar Khairane Sec 18 for field demo.' },
-  { id: 'TS-105', empId: 'EMP-105', employee: 'Siddharth Rao', dept: 'Field Operations', date: '07 Dec 2026', dayGroup: 'Yesterday (Mon, 07 Dec)', projectId: 'PRJ-102', project: 'Mobile Field Attendance & Geo-Fence App', hours: 7.0, tasks: 'Deployed production server build and trained client operations supervisors.' },
-  { id: 'TS-106', empId: 'SLS-01', employee: 'Rohit Verma', dept: 'Sales Department', date: '08 Dec 2026', dayGroup: 'Today (Tue, 08 Dec)', projectId: 'PRJ-103', project: 'Multi-Branch ERP Rollout (12 Units)', hours: 4.0, tasks: 'Prepared ₹9.5L commercial quotation and scheduled follow-up with Vidarbha Agro.' },
+  { id: 'TS-101', empId: 'EMP-101', employee: 'Sumit', dept: 'IT Department', date: '09 Dec 2026', dayGroup: 'Today (Wed, 09 Dec)', projectId: 'PRJ-101', project: 'Enterprise ERP & HRMS Portal', hours: 5.0, tasks: '[Completed] Built CRM Sector/State Dashboard, Work Order Ledger & Cash Book sync.' },
+  { id: 'TS-102', empId: 'EMP-102', employee: 'Divya', dept: 'IT Department', date: '09 Dec 2026', dayGroup: 'Today (Wed, 09 Dec)', projectId: 'PRJ-101', project: 'Enterprise ERP & HRMS Portal', hours: 4.5, tasks: '[Pending] Configuring PeopleOS payroll EMI deduction & printable payslip layout.' },
+  { id: 'TS-103', empId: 'EMP-103', employee: 'Urmil', dept: 'IT Department', date: '08 Dec 2026', dayGroup: 'Yesterday (Tue, 08 Dec)', projectId: 'PRJ-102', project: 'Smart ID Card & Biometric Attendance System', hours: 6.0, tasks: '[Completed] Verified biometric check-in logs & 100m geo-fence accuracy.' },
+  { id: 'TS-104', empId: 'EMP-104', employee: 'Rohit', dept: 'Field Operations', date: '09 Dec 2026', dayGroup: 'Today (Wed, 09 Dec)', projectId: 'PRJ-105', project: 'Warehouse Workforce & Fleet Tracking ERP', hours: 5.5, tasks: '[Completed] On-site client visit at Bhiwandi & Navi Mumbai for biometric handover.' },
+  { id: 'TS-105', empId: 'IT-01', employee: 'Dinesh', dept: 'IT Department', date: '09 Dec 2026', dayGroup: 'Today (Wed, 09 Dec)', projectId: 'PRJ-101', project: 'Enterprise ERP & HRMS Portal', hours: 6.5, tasks: '[Completed] STQC security review, sprint code audit & team task allocation.' },
 ];
 
 const INITIAL_CLIENT_SITES = [
   { id: 'SITE-04', clientCompany: 'TIBE Client Hub — Kopar Khairane Sec 18 (Room 471)', locationName: 'Room No. 471, Sector 18, Kopar Khairane, Navi Mumbai 400709', radiusMeters: 100 },
   { id: 'SITE-01', clientCompany: 'Novatech Solutions Pvt Ltd', locationName: 'BKC Corporate Park, Bandra East, Mumbai', radiusMeters: 100 },
-  { id: 'SITE-02', clientCompany: 'TechMatrix India Pvt Ltd', locationName: 'Wagle Industrial Estate, Thane West', radiusMeters: 100 },
+  { id: 'SITE-02', clientCompany: 'Western Maritime Training Institute', locationName: 'Seawoods / Nerul Campus, Navi Mumbai', radiusMeters: 100 },
   { id: 'SITE-03', clientCompany: 'Apex Logistics & Warehousing Pvt Ltd', locationName: 'Bhiwandi Logistics Park, Thane', radiusMeters: 100 },
 ];
 
 const INITIAL_CLIENT_VISITS = [
   {
-    id: 'CV-201', empId: 'EMP-105', employee: 'Siddharth Rao', clientCompany: 'TechMatrix India Pvt Ltd',
-    locationName: 'Wagle Industrial Estate, Thane West', purpose: 'ERP Server Deployment & UAT Sign-Off',
-    checkInTime: '10:15 AM', checkOutTime: '01:40 PM', distanceM: 22,
-    travelMode: 'Train + Rapido', route: 'Kopar Khairane → Thane Wagle Estate', paymentMode: 'UPI', receiptAttached: true,
-    expenseSummary: 'Train + Rapido (Kopar Khairane → Thane = ₹140) + Food ₹320 + Print ₹45 [UPI • Receipt ✓]', status: 'Completed',
-  },
-  {
-    id: 'CV-202', empId: 'EMP-104', employee: 'Rohan Kulkarni', clientCompany: 'Apex Logistics & Warehousing Pvt Ltd',
+    id: 'CV-201', empId: 'EMP-104', employee: 'Rohit', clientCompany: 'Apex Logistics & Warehousing Pvt Ltd',
     locationName: 'Bhiwandi Logistics Park, Thane', purpose: 'Warehouse Geo-Fence Walkthrough & Agreement Printing',
     checkInTime: '11:05 AM', checkOutTime: '03:20 PM', distanceM: 19,
     travelMode: 'Metro + Auto', route: 'Vashi → Bhiwandi Logistics Park', paymentMode: 'UPI', receiptAttached: true,
@@ -276,7 +512,7 @@ const INITIAL_PETTY_CASH_ADVANCES = [
     id: 'ADV-2026-01',
     date: '04 Dec 2026',
     empId: 'EMP-104',
-    employee: 'Rohan Kulkarni',
+    employee: 'Rohit',
     projectId: 'PRJ-105',
     projectName: 'Warehouse Workforce & Fleet Tracking ERP',
     purpose: 'Client field visits, agreement printing & on-site logistics',
@@ -286,54 +522,40 @@ const INITIAL_PETTY_CASH_ADVANCES = [
     paymentMode: 'UPI Transfer',
     status: 'Active Advance',
   },
-  {
-    id: 'ADV-2026-02',
-    date: '06 Dec 2026',
-    empId: 'EMP-105',
-    employee: 'Siddharth Rao',
-    projectId: 'PRJ-102',
-    projectName: 'Mobile Field Attendance & Geo-Fence App',
-    purpose: 'Thane UAT deployment & client training travel float',
-    advanceGiven: 8000,
-    settledAmount: 4850,
-    remainingBalance: 3150,
-    paymentMode: 'Cash Float',
-    status: 'Active Advance',
-  },
 ];
 
 const INITIAL_LOANS = [
-  { id: 'LN-2026-01', empId: 'EMP-104', employee: 'Rohan Kulkarni', department: 'Field Operations', loanType: 'Two-Wheeler / Commute Loan', principalAmount: 60000, interestRatePct: 5, tenureMonths: 12, monthlyEmi: 5250, paidInstallments: 4, remainingBalance: 42000, reason: 'Two-wheeler for client site visits', status: 'Active' },
-  { id: 'LN-2026-02', empId: 'EMP-105', employee: 'Siddharth Rao', department: 'Field Operations', loanType: 'Emergency Medical Loan', principalAmount: 45000, interestRatePct: 0, tenureMonths: 9, monthlyEmi: 5000, paidInstallments: 3, remainingBalance: 30000, reason: 'Family medical treatment (0% interest)', status: 'Active' },
-  { id: 'LN-2026-03', empId: 'EMP-102', employee: 'Divya Devre', department: 'IT Department', loanType: 'Short-Term Salary Advance', principalAmount: 15000, interestRatePct: 0, tenureMonths: 3, monthlyEmi: 5000, paidInstallments: 0, remainingBalance: 15000, reason: 'Laptop RAM & SSD upgrade', status: 'Pending Approval' },
+  { id: 'LN-2026-01', empId: 'EMP-104', employee: 'Rohit', department: 'Field Operations', loanType: 'Two-Wheeler / Commute Loan', principalAmount: 60000, interestRatePct: 5, tenureMonths: 12, monthlyEmi: 5250, paidInstallments: 4, remainingBalance: 42000, reason: 'Two-wheeler for client site visits', status: 'Active' },
+  { id: 'LN-2026-02', empId: 'EMP-102', employee: 'Divya', department: 'IT Department', loanType: 'Short-Term Salary Advance', principalAmount: 15000, interestRatePct: 0, tenureMonths: 3, monthlyEmi: 5000, paidInstallments: 0, remainingBalance: 15000, reason: 'Laptop RAM & SSD upgrade', status: 'Pending Approval' },
 ];
 
 const INITIAL_REQUESTS = [
-  { id: 1, category: 'Client Meetings & Food', type: 'Client Visit Expense (Food > ₹500 Approval)', empId: 'EMP-104', employee: 'Rohan Kulkarni', detail: 'Kopar Khairane Sec 18 (Room 471) • Train + Auto (₹145) + Food ₹620 [UPI • Receipt ✓ | EXCEEDS ₹500 LIMIT]', amount: 765, foodOverLimit: true, paymentMode: 'UPI', receiptAttached: true, status: 'Pending Approval' },
-  { id: 2, category: 'Leave', type: 'Casual Leave', empId: 'EMP-102', employee: 'Divya Devre', detail: '1 Day (11 Dec 2026) — University Exam Documentation', amount: 0, foodOverLimit: false, status: 'Pending Approval' },
+  { id: 1, category: 'Client Meetings & Food', type: 'Client Visit Expense (Food > ₹500 Approval)', empId: 'EMP-104', employee: 'Rohit', detail: 'Kopar Khairane Sec 18 (Room 471) • Train + Auto (₹145) + Food ₹620 [UPI • Receipt ✓ | EXCEEDS ₹500 LIMIT]', amount: 765, foodOverLimit: true, paymentMode: 'UPI', receiptAttached: true, status: 'Pending Approval' },
+  { id: 2, category: 'Leave', type: 'Casual Leave', empId: 'EMP-103', employee: 'Urmil', detail: '1 Day (09 Dec 2026) — University M.Sc. Practical Submission', amount: 0, foodOverLimit: false, status: 'Approved' },
+  { id: 3, category: 'Leave', type: 'Casual Leave', empId: 'EMP-102', employee: 'Divya', detail: '1 Day (11 Dec 2026) — Academic Exam Documentation', amount: 0, foodOverLimit: false, status: 'Pending Approval' },
 ];
 
 const INITIAL_ESTIMATES = [
-  { id: 'EST-2026-041', client: 'Vidarbha Agro & Infra (Nagpur)', title: 'Multi-Branch ERP Rollout (12 Units)', baseAmount: 950000, gstAmount: 171000, totalAmount: 1121000, validUntil: '25 Dec 2026', nextFollowUp: '09 Dec 2026', status: 'Sent to Client' },
-  { id: 'EST-2026-042', client: 'DataPro Retail Systems', title: 'PeopleOS Payroll & Compliance Automation', baseAmount: 360000, gstAmount: 64800, totalAmount: 424800, validUntil: '22 Dec 2026', nextFollowUp: '10 Dec 2026', status: 'Draft Ready' },
+  { id: 'EST-2026-041', client: 'Gujarat Smart Port & Logistics Authority', title: 'Multi-Gate Biometric & Visitor ERP Rollout', baseAmount: 805085, gstAmount: 144915, totalAmount: 950000, validUntil: '25 Dec 2026', nextFollowUp: '10 Dec 2026', status: 'Sent to Client' },
+  { id: 'EST-2026-042', client: 'DataPro Retail Systems Pvt Ltd', title: 'PeopleOS Payroll & Compliance Automation', baseAmount: 305085, gstAmount: 54915, totalAmount: 360000, validUntil: '22 Dec 2026', nextFollowUp: '11 Dec 2026', status: 'Draft Ready' },
 ];
 
 const INITIAL_TICKETS = [
-  { id: 'TKT-108', client: 'Novatech Solutions Pvt Ltd', subject: 'Custom 18% GST Summary Export & Role Access', priority: 'High', assignedTo: 'Sumit Gopanwar', slaDue: 'Today, 06:30 PM', status: 'In Progress' },
-  { id: 'TKT-109', client: 'TechMatrix India Pvt Ltd', subject: 'Configure 100m Geo-Fence Radius for Thane Plant', priority: 'Medium', assignedTo: 'Siddharth Rao', slaDue: '09 Dec 2026', status: 'Open' },
+  { id: 'TKT-108', client: 'Novatech Solutions Pvt Ltd', subject: 'Custom 18% GST Summary Export & Role Access', priority: 'High', assignedTo: 'Sumit', slaDue: 'Today, 06:30 PM', status: 'In Progress' },
+  { id: 'TKT-109', client: 'Western Maritime Training Institute', subject: 'Configure 100m Geo-Fence Radius for Campus Gate', priority: 'Medium', assignedTo: 'Rohit', slaDue: '10 Dec 2026', status: 'Open' },
 ];
 
 const INITIAL_AMC = [
-  { id: 'AMC-01', client: 'Novatech Solutions Pvt Ltd', service: 'Annual ERP Cloud Hosting & Wildcard SSL', renewalDate: '18 Dec 2026', amount: 145000, alert: 'Due in 10 Days' },
-  { id: 'AMC-02', client: 'TechMatrix India Pvt Ltd', service: '24x7 Priority SLA & DB Backup', renewalDate: '28 Dec 2026', amount: 96000, alert: 'Due in 20 Days' },
+  { id: 'AMC-01', client: 'Novatech Solutions Pvt Ltd', service: 'Annual ERP Cloud Hosting & Wildcard SSL', renewalDate: '24 Dec 2026', amount: 145000, alert: 'Due in 15 Days' },
+  { id: 'AMC-02', client: 'Western Maritime Training Institute', service: 'Biometric Hardware & Smart Card SLA', renewalDate: '08 Jan 2027', amount: 48000, alert: 'Due in 30 Days' },
 ];
 
 const INITIAL_COMPLIANCE = [
-  { code: 'GSTR-3B', name: 'Monthly GST Output Liability & Input Tax Credit', dueDate: '20 Dec 2026', amount: 86186, status: 'Ready to File' },
+  { code: 'GSTR-3B', name: 'Monthly GST Output Liability & GSTR-2B Input Tax Credit', dueDate: '20 Dec 2026', amount: 86186, status: 'Ready to File' },
   { code: 'EPF', name: 'Employees Provident Fund (12% on Opt-In Staff)', dueDate: '15 Dec 2026', amount: 44640, status: 'Ready to File' },
   { code: 'ESIC', name: 'Employees State Insurance (0.75% + 3.25%)', dueDate: '15 Dec 2026', amount: 6400, status: 'Compliant' },
   { code: 'PT-MH', name: 'Maharashtra Professional Tax (₹200/emp)', dueDate: '15 Dec 2026', amount: 1200, status: 'Compliant' },
-  { code: 'TDS', name: 'Income Tax TDS (Sec 192 / 194J & 2% Client TDS)', dueDate: '07 Jan 2027', amount: 30609, status: 'Scheduled' },
+  { code: 'TDS-TCS', name: 'Income Tax TDS & Govt TCS Receivable Reconciliation', dueDate: '07 Jan 2027', amount: 30609, status: 'Scheduled' },
 ];
 
 const INITIAL_INVOICES = [
@@ -355,8 +577,8 @@ const INITIAL_INVOICES = [
   {
     id: 'INV-2026-102',
     projectId: 'PRJ-102',
-    projectName: 'Mobile Field Attendance & Geo-Fence App',
-    client: 'TechMatrix India Pvt Ltd',
+    projectName: 'Smart ID Card & Biometric Attendance System',
+    client: 'Western Maritime Training Institute',
     base: 203390,
     gst: 36610,
     tdsDeducted: 4068,
@@ -404,37 +626,44 @@ function useLocalState(key, fallback) {
 }
 
 export function PortalProvider({ children }) {
-  const [activeLoginId, setActiveLoginId] = useLocalState('tibe_v18_user', 'ADM-01');
+  const [activeLoginId, setActiveLoginId] = useLocalState('tibe_v25_user', 'ADM-01');
   const [isSignedOut, setIsSignedOut] = useState(false);
-  const [activeSuite, setActiveSuite] = useLocalState('tibe_v18_suite', 'hrms');
-  const [subTab, setSubTab] = useLocalState('tibe_v18_tab', 'insights');
+  const [activeSuite, setActiveSuite] = useLocalState('tibe_v25_suite', 'overview');
+  const [subTab, setSubTab] = useLocalState('tibe_v25_tab', 'onboarding');
 
-  const [employees, setEmployees] = useLocalState('tibe_v18_emps', DEFAULT_EMPLOYEES);
-  const [attendanceRecords, setAttendanceRecords] = useLocalState('tibe_v18_att', {
-    'EMP-101': { isCheckedIn: true, checkInTime: '09:30:14 AM', checkOutTime: null },
+  const [employees, setEmployees] = useLocalState('tibe_v25_emps', DEFAULT_EMPLOYEES);
+  const [attendanceRecords, setAttendanceRecords] = useLocalState('tibe_v25_att', {
+    'HR-01': { isCheckedIn: true, checkInTime: '09:22:41 AM', checkOutTime: null, isLate: false, lateReason: '' },
+    'FIN-01': { isCheckedIn: true, checkInTime: '09:28:19 AM', checkOutTime: null, isLate: false, lateReason: '' },
+    'IT-01': { isCheckedIn: true, checkInTime: '09:31:05 AM', checkOutTime: null, isLate: false, lateReason: '' },
+    'EMP-101': { isCheckedIn: true, checkInTime: '09:30:14 AM', checkOutTime: null, isLate: false, lateReason: '' },
+    'EMP-102': { isCheckedIn: true, checkInTime: '09:48:52 AM', checkOutTime: null, isLate: true, lateReason: 'Late Punch-In (After 09:30 AM)' },
+    'EMP-104': { isCheckedIn: true, checkInTime: '09:18:30 AM', checkOutTime: null, isLate: false, lateReason: '' },
   });
-  const [timesheetEntries, setTimesheetEntries] = useLocalState('tibe_v18_ts', INITIAL_TIMESHEETS);
-  const [clientSites] = useLocalState('tibe_v18_sites', INITIAL_CLIENT_SITES);
-  const [clientVisitLogs, setClientVisitLogs] = useLocalState('tibe_v18_visits', INITIAL_CLIENT_VISITS);
-  const [activeVisitsMap, setActiveVisitsMap] = useLocalState('tibe_v18_active_visits', {});
-  const [pettyCashAdvances, setPettyCashAdvances] = useLocalState('tibe_v18_advances', INITIAL_PETTY_CASH_ADVANCES);
-  const [loansList, setLoansList] = useLocalState('tibe_v18_loans', INITIAL_LOANS);
-  const [hrRequests, setHrRequests] = useLocalState('tibe_v18_reqs', INITIAL_REQUESTS);
-  const [wishedIds, setWishedIds] = useLocalState('tibe_v18_wished', []);
+  const [timesheetEntries, setTimesheetEntries] = useLocalState('tibe_v25_ts', INITIAL_TIMESHEETS);
+  const [clientSites] = useLocalState('tibe_v25_sites', INITIAL_CLIENT_SITES);
+  const [clientVisitLogs, setClientVisitLogs] = useLocalState('tibe_v25_visits', INITIAL_CLIENT_VISITS);
+  const [activeVisitsMap, setActiveVisitsMap] = useLocalState('tibe_v25_active_visits', {});
+  const [pettyCashAdvances, setPettyCashAdvances] = useLocalState('tibe_v25_advances', INITIAL_PETTY_CASH_ADVANCES);
+  const [loansList, setLoansList] = useLocalState('tibe_v25_loans', INITIAL_LOANS);
+  const [hrRequests, setHrRequests] = useLocalState('tibe_v25_reqs', INITIAL_REQUESTS);
+  const [wishedIds, setWishedIds] = useLocalState('tibe_v25_wished', []);
 
-  // CRM & Pre-Sales States
-  const [preSalesProducts, setPreSalesProducts] = useLocalState('tibe_v18_presales', INITIAL_PRESALES_PRODUCTS);
-  const [deals, setDeals] = useLocalState('tibe_v18_deals', INITIAL_LINKED_DEALS);
-  const [estimates, setEstimates] = useLocalState('tibe_v18_estimates', INITIAL_ESTIMATES);
-  const [tickets, setTickets] = useLocalState('tibe_v18_tickets', INITIAL_TICKETS);
+  // CRM, Work Orders & Renewals States
+  const [preSalesProducts, setPreSalesProducts] = useLocalState('tibe_v25_presales', INITIAL_PRESALES_PRODUCTS);
+  const [deals, setDeals] = useLocalState('tibe_v25_deals', INITIAL_LINKED_DEALS);
+  const [renewalsList, setRenewalsList] = useLocalState('tibe_v25_renewals', INITIAL_RENEWALS);
+  const [estimates, setEstimates] = useLocalState('tibe_v25_estimates', INITIAL_ESTIMATES);
+  const [tickets, setTickets] = useLocalState('tibe_v25_tickets', INITIAL_TICKETS);
   const [amcRenewals] = useState(INITIAL_AMC);
 
-  // Accounts States
-  const [invoices, setInvoices] = useLocalState('tibe_v18_inv', INITIAL_INVOICES);
-  const [complianceList, setComplianceList] = useLocalState('tibe_v18_comp', INITIAL_COMPLIANCE);
-  const [accountPayouts, setAccountPayouts] = useLocalState('tibe_v18_payouts', [
-    { id: 'PAY-01', empId: 'EMP-105', category: 'HRMS Client Visit Claim', desc: 'Siddharth Rao — TechMatrix Thane (Train + Rapido + Food)', amount: 505, status: 'Paid' },
-    { id: 'PAY-02', empId: 'EMP-104', category: 'Field Travel & Printing', desc: 'Rohan Kulkarni — Apex Logistics Bhiwandi (Metro + Auto + Print)', amount: 475, status: 'Pending Payout' },
+  // Accounts, Sales/Purchase & Cash Book States
+  const [invoices, setInvoices] = useLocalState('tibe_v25_inv', INITIAL_INVOICES);
+  const [purchaseBills, setPurchaseBills] = useLocalState('tibe_v25_purchases', INITIAL_PURCHASE_BILLS);
+  const [cashBookEntries, setCashBookEntries] = useLocalState('tibe_v25_cashbook', INITIAL_CASH_BOOK);
+  const [complianceList, setComplianceList] = useLocalState('tibe_v25_comp', INITIAL_COMPLIANCE);
+  const [accountPayouts, setAccountPayouts] = useLocalState('tibe_v25_payouts', [
+    { id: 'PAY-01', empId: 'EMP-104', category: 'Field Travel & Printing', desc: 'Rohit — Apex Logistics Bhiwandi (Metro + Auto + Print)', amount: 475, status: 'Pending Payout' },
   ]);
 
   const [selectedDealDrawer, setSelectedDealDrawer] = useState(null);
@@ -450,41 +679,118 @@ export function PortalProvider({ children }) {
     [employees, activeLoginId]
   );
 
-  // 1. Passwordless User Switcher
+  // 1. Credential-Verified Login & User Switcher
+  const authenticateAndSwitchUser = (loginId, enteredPassword) => {
+    const cleanId = String(loginId || '').trim().toLowerCase();
+    const target = employees.find((u) => u.loginId.toLowerCase() === cleanId);
+    if (!target) {
+      return { ok: false, error: 'Invalid Login ID. Please check the employee ID.' };
+    }
+    const fallbackEmp = DEFAULT_EMPLOYEES.find((d) => d.loginId.toLowerCase() === cleanId);
+    const validPassword = target.password || fallbackEmp?.password || 'tibe@2026';
+
+    if (String(enteredPassword || '').trim() !== String(validPassword).trim()) {
+      return { ok: false, error: `Incorrect password for ${target.name} (${target.loginId}).` };
+    }
+
+    if (!target.password) {
+      setEmployees((prev) =>
+        prev.map((emp) => (emp.loginId === target.loginId ? { ...emp, password: validPassword } : emp))
+      );
+    }
+
+    setActiveLoginId(target.loginId);
+    setIsSignedOut(false);
+    if (target.isAdminOrHr) {
+      setActiveSuite('overview');
+    } else {
+      setActiveSuite('hrms');
+      setSubTab('attendance');
+    }
+    triggerToast(`Authenticated as ${target.name} (${target.title})`);
+    return { ok: true, user: target };
+  };
+
   const switchUser = (loginId) => {
     const target = employees.find((u) => u.loginId === loginId);
     if (!target) return;
     setActiveLoginId(target.loginId);
     setIsSignedOut(false);
-    if (activeSuite === 'hrms') {
-      setSubTab(target.isAdminOrHr ? 'insights' : 'attendance');
+    if (target.isAdminOrHr) {
+      setActiveSuite('overview');
+    } else {
+      setActiveSuite('hrms');
+      setSubTab('attendance');
     }
     triggerToast(`Logged in as ${target.name} (${target.title})`);
   };
 
-  // 2. HRMS Exact-Second Check-In / Check-Out
+  // 2. HRMS Exact-Second Check-In / Check-Out + Late Mark Flagging
   const currentUserAttendance = attendanceRecords[currentUser.empId] || {
     isCheckedIn: false,
     checkInTime: null,
     checkOutTime: null,
+    isLate: false,
+    lateReason: '',
   };
 
   const handleCheckIn = () => {
-    const exactTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    if (currentUser.isDirector) return;
+    const now = new Date();
+    const exactTime = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    const isAfter930 = now.getHours() > 9 || (now.getHours() === 9 && now.getMinutes() > 30);
     setAttendanceRecords((prev) => ({
       ...prev,
-      [currentUser.empId]: { isCheckedIn: true, checkInTime: exactTime, checkOutTime: null },
+      [currentUser.empId]: {
+        isCheckedIn: true,
+        checkInTime: exactTime,
+        checkOutTime: null,
+        isLate: isAfter930,
+        lateReason: isAfter930 ? 'Auto-Flagged: Punched in after 09:30 AM' : '',
+      },
     }));
-    triggerToast(`${currentUser.name} Checked In at ${exactTime}`);
+    triggerToast(
+      isAfter930
+        ? `${currentUser.name} Checked In at ${exactTime} (Flagged Late — After 09:30 AM)`
+        : `${currentUser.name} Checked In On-Time at ${exactTime}`
+    );
   };
 
   const handleCheckOut = () => {
+    if (currentUser.isDirector) return;
     const exactTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
     setAttendanceRecords((prev) => ({
       ...prev,
       [currentUser.empId]: { ...currentUserAttendance, isCheckedIn: false, checkOutTime: exactTime },
     }));
     triggerToast(`${currentUser.name} Checked Out at ${exactTime}`);
+  };
+
+  const toggleEmployeeLateMark = (empId, reasonText) => {
+    const targetEmp = employees.find((e) => e.empId === empId);
+    const curr = attendanceRecords[empId] || {
+      isCheckedIn: false,
+      checkInTime: null,
+      checkOutTime: null,
+      isLate: false,
+      lateReason: '',
+    };
+    const nextLate = !curr.isLate;
+    setAttendanceRecords((prev) => ({
+      ...prev,
+      [empId]: {
+        ...curr,
+        isLate: nextLate,
+        lateReason: nextLate
+          ? reasonText?.trim() || `Marked Late by ${currentUser.name} (${currentUser.title})`
+          : '',
+      },
+    }));
+    triggerToast(
+      nextLate
+        ? `Late Mark & Alert sent to ${targetEmp?.name}!`
+        : `Late Mark cleared for ${targetEmp?.name}.`
+    );
   };
 
   // 3. HRMS Daily Task Sheet -> Auto-Links to CRM & Accounts
@@ -503,20 +809,28 @@ export function PortalProvider({ children }) {
           id: newProjId,
           company: clientName?.trim() || 'Special Client Initiative',
           title: resolvedProjectName,
+          sector: 'Private',
+          state: 'Maharashtra',
+          location: 'Navi Mumbai',
+          workCategory: '6) Custom Web & Portal Development',
+          activeStatus: 'Active',
+          concernPerson: currentUser.name,
           productName: 'Custom Enterprise Solution',
           stage: 'Ongoing Project',
           value: 500000,
           owner: currentUser.name,
           progress: 20,
           estimatedHours: 60,
+          requiredManpower: 2,
+          overtimeHours: 0,
           nextFollowUpDate: '12 Dec 2026, 11:00 AM',
           followUpTask: 'Sprint 1 review & client feedback',
           processAhead: 'Deliver prototype → Move to Delivery → Raise GST Invoice',
-          docs: { workOrder: true, agreement: false, uatReport: false, completionCert: false },
+          docs: { workOrder: true, workCompletion: false, agreement: false, projectFile: true },
           assignedEmployees: [currentUser.name],
           history: [
             {
-              time: `08 Dec, ${nowTime}`,
+              time: `09 Dec, ${nowTime}`,
               stage: 'Ongoing Project',
               dept: currentUser.department,
               note: `Special project started by ${currentUser.name} (${hrs}h).`,
@@ -538,7 +852,7 @@ export function PortalProvider({ children }) {
             assignedEmployees: already ? d.assignedEmployees : [...(d.assignedEmployees || []), currentUser.name],
             history: [
               {
-                time: `08 Dec, ${nowTime}`,
+                time: `09 Dec, ${nowTime}`,
                 stage: d.stage,
                 dept: currentUser.department,
                 note: `${currentUser.name} worked ${hrs}h: "${tasks.trim()}"`,
@@ -556,8 +870,8 @@ export function PortalProvider({ children }) {
         empId: currentUser.empId,
         employee: currentUser.name,
         dept: currentUser.department,
-        date: '08 Dec 2026',
-        dayGroup: 'Today (Tue, 08 Dec)',
+        date: '09 Dec 2026',
+        dayGroup: 'Today (Wed, 09 Dec)',
         projectId: resolvedProjectId,
         project: resolvedProjectName,
         hours: hrs,
@@ -568,12 +882,16 @@ export function PortalProvider({ children }) {
     triggerToast(`Logged ${hrs}h on "${resolvedProjectName}" — synced to CRM & Accounts!`);
   };
 
-  // 4. Employee Profiles & Statutory Flags
+  // 4. Employee Profiles & Credentials Creation
   const createEmployeeProfile = (payload) => {
-    const newId = `EMP-${101 + employees.length}`;
+    const nextNum = 101 + employees.length;
+    const newId = payload.loginId?.trim() || `EMP-${nextNum}`;
+    const isLeadership = /head|director|manager|admin/i.test(payload.title || '');
+    const defaultPwd = `${payload.name.trim().split(' ')[0].toLowerCase()}@${nextNum}`;
     const newEmp = {
       id: newId,
       loginId: newId,
+      password: payload.password?.trim() || defaultPwd,
       empId: newId,
       name: payload.name.trim(),
       title: payload.title,
@@ -584,13 +902,15 @@ export function PortalProvider({ children }) {
       hourlyRate: Math.round((Number(payload.monthlySalary) || 30000) / 160),
       monthlySalary: Number(payload.monthlySalary) || 30000,
       initials: payload.name.trim().split(' ').map((n) => n[0]).join('').toUpperCase().slice(0, 2),
-      isAdminOrHr: false,
+      isAdminOrHr: isLeadership,
+      canManageProfiles: isLeadership,
+      isDirector: false,
       phone: payload.phone || '+91 98200 11223',
-      email: `${payload.name.trim().toLowerCase().replace(/\s+/g, '.')}@tibeallianz.com`,
+      email: payload.email?.trim() || `${payload.name.trim().toLowerCase().replace(/\s+/g, '.')}@tibeallianz.com`,
       address: payload.address || 'Room No. 471, Sector 18, Kopar Khairane, Navi Mumbai 400709',
       dob: payload.dob || '1999-12-09',
       marriageAnniversary: payload.marriageAnniversary || '',
-      joiningDate: payload.joiningDate || '2026-12-08',
+      joiningDate: payload.joiningDate || '2026-12-09',
       bloodGroup: payload.bloodGroup || 'O+',
       workingDays: 'Mon – Sat',
       weeklyOff: 'Sunday',
@@ -599,7 +919,8 @@ export function PortalProvider({ children }) {
       leaveBalances: { sick: 6, casual: 6, earned: 12, compOff: 0, event: 2, paid: 26, lop: 0 },
     };
     setEmployees((prev) => [newEmp, ...prev]);
-    triggerToast(`Created 360° profile for ${newEmp.name} (${newEmp.empId})!`);
+    triggerToast(`Created profile & login credentials (${newEmp.loginId}) for ${newEmp.name}!`);
+    return newEmp;
   };
 
   const updateEmployeeStatutoryFlags = (empId, flags) => {
@@ -607,7 +928,7 @@ export function PortalProvider({ children }) {
     triggerToast('Updated employee EPF / ESI / PT / TDS settings!');
   };
 
-  // 5. Multi-Mode Client Visits (Train, Metro, Auto, Rapido, Bike, Cab + Route + UPI/Cash + Receipt)
+  // 5. Multi-Mode Client Visits
   const checkInClientVisit = (siteId, purpose) => {
     const site = clientSites.find((s) => s.id === siteId) || clientSites[0];
     const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -715,7 +1036,7 @@ export function PortalProvider({ children }) {
 
     const newAdv = {
       id: `ADV-2026-0${pettyCashAdvances.length + 1}`,
-      date: '08 Dec 2026',
+      date: '09 Dec 2026',
       empId: emp.empId,
       employee: emp.name,
       projectId: proj.id,
@@ -869,7 +1190,7 @@ export function PortalProvider({ children }) {
     triggerToast(`AI Celebration Wish sent to ${name}!`);
   };
 
-  // 8. CRM & Pre-Sales Actions (Including 4-Document Compliance Checklist)
+  // 8. CRM, Work Orders, Renewals & Pre-Sales Actions
   const advanceDealStage = (dealId, stepDelta = 1) => {
     const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     setDeals((prev) =>
@@ -883,9 +1204,10 @@ export function PortalProvider({ children }) {
         const updated = {
           ...d,
           stage: nextStage,
+          activeStatus: nextStage === 'Closed' ? 'Inactive' : 'Active',
           history: [
             {
-              time: `08 Dec, ${nowTime}`,
+              time: `09 Dec, ${nowTime}`,
               stage: nextStage,
               dept,
               note: `Transitioned to "${nextStage}" by ${currentUser.name} (${dept}).`,
@@ -912,7 +1234,7 @@ export function PortalProvider({ children }) {
           processAhead: processAhead || d.processAhead,
           history: [
             {
-              time: `08 Dec, ${nowTime}`,
+              time: `09 Dec, ${nowTime}`,
               stage: d.stage,
               dept: currentUser.department,
               note: `Follow-up scheduled (${nextFollowUpDate}): ${followUpTask} | Next: ${processAhead}`,
@@ -931,7 +1253,7 @@ export function PortalProvider({ children }) {
     setDeals((prev) =>
       prev.map((d) => {
         if (d.id !== projectId) return d;
-        const currentDocs = d.docs || { workOrder: true, agreement: false, uatReport: false, completionCert: false };
+        const currentDocs = d.docs || { workOrder: true, workCompletion: false, agreement: true, projectFile: true };
         return {
           ...d,
           docs: { ...currentDocs, [docKey]: !currentDocs[docKey] },
@@ -941,9 +1263,70 @@ export function PortalProvider({ children }) {
     triggerToast('Updated Work Order document compliance status!');
   };
 
+  const createWorkOrderEntry = (wo) => {
+    const newId = `PRJ-${101 + deals.length}`;
+    const tender = Number(wo.tenderAmount) || 150000;
+    const taxable = Number(wo.taxableValue) || Math.round(tender / 1.18);
+    const gst = Number(wo.gstAmount) || tender - taxable;
+    const tcs = Number(wo.tcsReceivable) || 0;
+    const tds = Number(wo.tdsReceivable) || 0;
+    const sec = Number(wo.securityAmt) || 0;
+
+    setDeals((prev) => [
+      {
+        id: newId,
+        company: wo.partyName.trim(),
+        title: wo.workCategory,
+        sector: wo.sector || 'Government',
+        state: wo.state || 'Maharashtra',
+        location: wo.location || 'Navi Mumbai',
+        workCategory: wo.workCategory,
+        activeStatus: wo.activeStatus || 'Active',
+        concernPerson: wo.concernPerson || currentUser.name,
+        productName: 'Custom Work Order Deliverable',
+        stage: wo.activeStatus === 'Inactive' ? 'Closed' : 'Ongoing Project',
+        value: tender,
+        taxableValue: taxable,
+        gstAmount: gst,
+        taxInvoiceNo: wo.taxInvoiceNo || `INV-2026-${101 + invoices.length}`,
+        partPayment: wo.partPayment || 'Pending',
+        tcsReceivable: tcs,
+        tdsReceivable: tds,
+        securityAmt: sec,
+        totalReceivableAmt: tender - tcs - tds,
+        balanceStatus: wo.activeStatus === 'Inactive' ? 'Cleared' : 'Active',
+        startDate: wo.startDate || '09 Dec 2026',
+        finishDays: wo.finishDays || '30 Days',
+        fileMode: wo.fileMode || 'Both (Red File + Digital)',
+        requiredManpower: Number(wo.requiredManpower) || 3,
+        overtimeHours: Number(wo.overtimeHours) || 0,
+        owner: wo.concernPerson || currentUser.name,
+        progress: wo.activeStatus === 'Inactive' ? 100 : 25,
+        estimatedHours: 40,
+        nextFollowUpDate: '14 Dec 2026, 11:00 AM',
+        followUpTask: 'Work Order execution & milestone review',
+        processAhead: 'Complete deliverable → Issue Work Completion Cert → Settle Invoice',
+        docs: { workOrder: true, workCompletion: wo.activeStatus === 'Inactive', agreement: true, projectFile: true },
+        assignedEmployees: [wo.concernPerson || currentUser.name],
+        history: [
+          {
+            time: '09 Dec, 04:30 PM',
+            stage: 'Ongoing Project',
+            dept: currentUser.department,
+            note: `Work Order created (${wo.sector} • ${wo.state}) for ₹${tender.toLocaleString('en-IN')}.`,
+          },
+        ],
+      },
+      ...prev,
+    ]);
+    triggerToast(`Added Work Order for ${wo.partyName} (${wo.sector} • ${wo.state})!`);
+  };
+
   const createNewDeal = ({
     company,
     title,
+    sector,
+    state,
     productName,
     value,
     stage,
@@ -958,29 +1341,61 @@ export function PortalProvider({ children }) {
         id: `PRJ-${101 + prev.length}`,
         company: company.trim(),
         title: title.trim(),
+        sector: sector || 'Private',
+        state: state || 'Maharashtra',
+        location: state || 'Maharashtra',
+        workCategory: '3) Enterprise ERP & HRMS Rollout',
+        activeStatus: 'Active',
+        concernPerson: currentUser.name,
         productName: productName || 'TIBE 360° Enterprise ERP (HRMS + CRM + 18% GST)',
         stage: initialStage,
         value: Number(value) || 400000,
         owner: currentUser.name,
         progress: 15,
         estimatedHours: 50,
+        requiredManpower: 3,
+        overtimeHours: 0,
         nextFollowUpDate: nextFollowUpDate || '11 Dec 2026, 11:00 AM',
         followUpTask: followUpTask || 'Product discovery & requirement demo',
         processAhead: processAhead || 'Complete demo → Send 18% GST Quotation → Close deal',
-        docs: { workOrder: false, agreement: false, uatReport: false, completionCert: false },
+        docs: { workOrder: false, workCompletion: false, agreement: false, projectFile: false },
         assignedEmployees: [currentUser.name],
         history: [
           {
-            time: `08 Dec, ${nowTime}`,
+            time: `09 Dec, ${nowTime}`,
             stage: initialStage,
             dept: STAGE_DEPARTMENT_MAP[initialStage] || 'Sales Department',
-            note: `Created by ${currentUser.name}.`,
+            note: `Created by ${currentUser.name} (${sector || 'Private'} • ${state || 'Maharashtra'}).`,
           },
         ],
       },
       ...prev,
     ]);
-    triggerToast(`Added "${company}" to CRM (${initialStage})!`);
+    triggerToast(`Added "${company}" to CRM (${sector || 'Private'} • ${state || 'Maharashtra'})!`);
+  };
+
+  const addRenewalItem = (item) => {
+    setRenewalsList((prev) => [
+      {
+        id: `REN-${Date.now()}`,
+        category: item.category || 'Certification',
+        client: item.client.trim(),
+        itemName: item.itemName.trim(),
+        expiryDate: item.expiryDate || '2027-01-15',
+        amount: Number(item.amount) || 25000,
+        owner: item.owner || currentUser.name,
+        status: 'Due Soon',
+      },
+      ...prev,
+    ]);
+    triggerToast(`Added ${item.category} reminder for ${item.client}!`);
+  };
+
+  const markRenewalDone = (id) => {
+    setRenewalsList((prev) =>
+      prev.map((r) => (r.id === id ? { ...r, status: 'Renewed' } : r))
+    );
+    triggerToast('Marked Renewed & updated compliance status!');
   };
 
   const createEstimate = ({ client, title, baseAmount, validUntil }) => {
@@ -1022,7 +1437,7 @@ export function PortalProvider({ children }) {
               progress: Math.min(100, (d.progress || 50) + 25),
               history: [
                 {
-                  time: `08 Dec, ${nowTime}`,
+                  time: `09 Dec, ${nowTime}`,
                   stage: d.stage,
                   dept: 'Accounts & Billing',
                   note: `Milestone signed off by ${currentUser.name}; auto-generated 18% GST invoice.`,
@@ -1051,7 +1466,7 @@ export function PortalProvider({ children }) {
         paidAmount: 0,
         utrRef: '',
         status: 'Unpaid',
-        date: '08 Dec 2026',
+        date: '09 Dec 2026',
       },
       ...prev,
     ]);
@@ -1065,7 +1480,7 @@ export function PortalProvider({ children }) {
         client,
         subject,
         priority: priority || 'Medium',
-        assignedTo: assignedTo || 'Sumit Gopanwar',
+        assignedTo: assignedTo || 'Sumit',
         slaDue: 'Tomorrow, 05:00 PM',
         status: 'Open',
       },
@@ -1079,15 +1494,75 @@ export function PortalProvider({ children }) {
     triggerToast(`Ticket ${ticketId} marked Resolved!`);
   };
 
-  // 9. Accounts Manpower, Hours, Tasks & Billing Ledger (With 2% TDS Math)
+  // 9. Sales/Purchase & Cash Book Actions
+  const addPurchaseBill = (bill) => {
+    const base = Number(bill.baseAmount) || 10000;
+    const gst = Number(bill.gstAmount) || Math.round(base * 0.18);
+    setPurchaseBills((prev) => [
+      {
+        id: `PUR-2026-0${prev.length + 1}`,
+        date: '09 Dec 2026',
+        vendor: bill.vendor.trim(),
+        category: bill.category || 'Cloud & SSL Hosting',
+        project: bill.project || 'Enterprise ERP & HRMS Portal',
+        baseAmount: base,
+        gstAmount: gst,
+        totalAmount: base + gst,
+        status: 'Payable',
+      },
+      ...prev,
+    ]);
+    triggerToast(`Recorded vendor payable bill for ${bill.vendor}!`);
+  };
+
+  const markPurchasePaid = (billId) => {
+    setPurchaseBills((prev) =>
+      prev.map((p) => (p.id === billId ? { ...p, status: 'Paid' } : p))
+    );
+    triggerToast(`Vendor bill ${billId} marked Paid & synced to Bank Statement!`);
+  };
+
+  const addCashBookEntry = (entry) => {
+    const proj = deals.find((d) => d.id === entry.projectId) || deals[0];
+    const debit = Number(entry.debit) || 0;
+    const credit = Number(entry.credit) || 0;
+    const prevBal = cashBookEntries && cashBookEntries.length > 0 ? Number(cashBookEntries[0].balAvailable) : 80000;
+    const nextBal = prevBal + credit - debit;
+
+    setCashBookEntries((prev) => [
+      {
+        id: `CB-${Date.now()}`,
+        date: entry.date || '09 Dec 2026',
+        projectId: proj.id,
+        projectName: proj.title,
+        particular: entry.particular.trim(),
+        debit,
+        credit,
+        transferredAmount: Number(entry.transferredAmount) || 0,
+        receivable: Number(entry.receivable) || 0,
+        personalUse: Number(entry.personalUse) || 0,
+        balAvailable: nextBal,
+        note: entry.note || 'Cash Book entry synced with Work Order',
+      },
+      ...prev,
+    ]);
+    triggerToast(`Cash Book updated (Balance: ₹${nextBal.toLocaleString('en-IN')}) & synced to Work Order!`);
+  };
+
+  // 10. Unified Work Order + Cash Book + Manpower + Overtime Profit/Loss Ledger
   const linkedProjectLedger = useMemo(() => {
     return deals.map((proj) => {
       const logs = timesheetEntries.filter((t) => t.projectId === proj.id || t.project === proj.title);
       const totalHours = logs.reduce((sum, t) => sum + Number(t.hours || 0), 0);
+      const overtimeHrs = Number(proj.overtimeHours || 0);
       const hrmsEmployeeCost = logs.reduce((sum, t) => {
         const emp = employees.find((u) => u.empId === t.empId);
         return sum + Number(t.hours || 0) * (emp?.hourlyRate || 400);
-      }, 0);
+      }, 0) + overtimeHrs * 550;
+
+      const cashBookSpend = (cashBookEntries || [])
+        .filter((cb) => cb.projectId === proj.id)
+        .reduce((sum, cb) => sum + Number(cb.debit || 0), 0);
 
       const activeStaffSet = new Set([
         ...(proj.assignedEmployees || []),
@@ -1107,13 +1582,14 @@ export function PortalProvider({ children }) {
         taskBreakdown: logs,
         totalHours,
         hrmsEmployeeCost,
+        cashBookSpend,
         totalInvoiced,
         paymentsReceived,
         pendingBalance,
-        netProjectMargin: paymentsReceived - hrmsEmployeeCost,
+        netProjectMargin: paymentsReceived - hrmsEmployeeCost - cashBookSpend,
       };
     });
-  }, [deals, timesheetEntries, invoices, employees]);
+  }, [deals, timesheetEntries, invoices, employees, cashBookEntries]);
 
   const createProjectInvoice = ({ projectId, baseAmount, paidAmount, tdsApplicable = false }) => {
     const proj = deals.find((d) => d.id === projectId) || deals[0];
@@ -1138,7 +1614,7 @@ export function PortalProvider({ children }) {
         paidAmount: paid,
         utrRef: paid >= netReceivable ? 'NEFT-INIT-SETTLED' : '',
         status: paid >= netReceivable ? 'Paid' : paid > 0 ? 'Partial' : 'Unpaid',
-        date: '08 Dec 2026',
+        date: '09 Dec 2026',
       },
       ...prev,
     ]);
@@ -1146,7 +1622,7 @@ export function PortalProvider({ children }) {
     if (tdsDeducted > 0) {
       setComplianceList((prev) =>
         prev.map((c) =>
-          c.code === 'TDS' ? { ...c, amount: Number(c.amount || 0) + tdsDeducted } : c
+          c.code === 'TDS-TCS' ? { ...c, amount: Number(c.amount || 0) + tdsDeducted } : c
         )
       );
     }
@@ -1198,13 +1674,16 @@ export function PortalProvider({ children }) {
         isSignedOut,
         setIsSignedOut,
         switchUser,
+        authenticateAndSwitchUser,
         activeSuite,
         setActiveSuite,
         subTab,
         setSubTab,
+        attendanceRecords,
         currentUserAttendance,
         handleCheckIn,
         handleCheckOut,
+        toggleEmployeeLateMark,
         timesheetEntries,
         logDailyWork,
         createEmployeeProfile,
@@ -1232,9 +1711,13 @@ export function PortalProvider({ children }) {
         advanceDealStage,
         updateDealFollowUp,
         toggleProjectDocument,
+        createWorkOrderEntry,
         createNewDeal,
         selectedDealDrawer,
         setSelectedDealDrawer,
+        renewalsList,
+        addRenewalItem,
+        markRenewalDone,
         estimates,
         createEstimate,
         convertEstimateToDeal,
@@ -1244,6 +1727,11 @@ export function PortalProvider({ children }) {
         resolveTicket,
         amcRenewals,
         invoices,
+        purchaseBills,
+        addPurchaseBill,
+        markPurchasePaid,
+        cashBookEntries,
+        addCashBookEntry,
         linkedProjectLedger,
         createProjectInvoice,
         recordFullPayment,

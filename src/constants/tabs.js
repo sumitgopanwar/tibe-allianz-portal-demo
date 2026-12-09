@@ -1,27 +1,49 @@
 export const HRM_TABS = [
-  { id: 'insights', step: '00', label: 'HR Insights Dashboard', sub: 'Overview, Pie Chart & Calendar' },
-  { id: 'attendance', step: '01', label: 'Check-In & Daily Sheet', sub: 'Exact Time & Task Log' },
-  { id: 'timesheet', step: '02', label: 'Daily / Weekly Register', sub: 'Linked to CRM Projects' },
-  { id: 'onboarding', step: '03', label: 'Profiles & Onboarding', sub: '9 Staff • 360° ID/Visiting Cards' },
-  { id: 'payroll', step: '04', label: 'Payroll & Tax/PF', sub: 'Optional EPF/ESI/PT/TDS' },
-  { id: 'clientVisits', step: '05', label: 'Client Visits (100m)', sub: 'Field Ops & Travel Claims' },
-  { id: 'events', step: '06', label: 'Events & Wishes', sub: 'Birthdays & Anniversaries' },
-  { id: 'ess', step: '07', label: 'Expenses & Leaves', sub: '₹500 Food Cap & Leaves' },
+  { id: 'onboarding', step: '01', label: 'Onboarding & Profiles', sub: '360° Profiles, ID & Visiting Cards' },
+  { id: 'attendance', step: '02', label: 'Time Check-In / Out', sub: 'Exact-Second Shift & Late Marks' },
+  { id: 'timesheet', step: '03', label: 'Daily Work & Timesheet', sub: 'Completed vs Pending & Excel' },
+  { id: 'ess', step: '04', label: 'Leaves & Expenses', sub: 'Leave Approvals & Claims' },
+  { id: 'payroll', step: '05', label: 'Payroll & Tax/PF', sub: 'Pro-Rata Salary & Loan EMI' },
+  { id: 'clientVisits', step: '06', label: 'Client Visits (100m)', sub: 'Field Visits & Travel Claims' },
+  { id: 'events', step: '07', label: 'Events & Wishes', sub: 'Birthdays & Anniversaries' },
   { id: 'loans', step: '08', label: 'Employee Loans & EMI', sub: 'EMI Calc & Payroll Sync' },
 ];
 
 export const CRM_TABS = [
-  { id: 'pipeline', step: '01', label: '5-Client Lifecycle Pipeline', sub: 'Follow-Ups & Process Ahead' },
-  { id: 'presales', step: '02', label: 'Pre-Sales Product Hub', sub: '3 Products & Sales Team Pitch' },
-  { id: 'projects', step: '03', label: 'Ongoing Projects & Team', sub: 'Interns, Field Ops & Milestones' },
-  { id: 'estimates', step: '04', label: 'Quotations & Proposals', sub: '18% GST Quotes & Follow-Up' },
-  { id: 'tickets', step: '05', label: 'Support Tickets & AMC', sub: 'SLA Helpdesk & Renewals' },
+  { id: 'crmDashboard', step: '01', label: 'CRM Overall Dashboard', sub: 'Deals, Sales, Purchase & Reminders' },
+  { id: 'pipeline', step: '02', label: 'Govt & Private Leads', sub: 'State-Wise Pipeline & Status' },
+  { id: 'projects', step: '03', label: 'Work Orders & Profit/Loss', sub: 'Tender, Docs, Overtime & Margin' },
+  { id: 'renewals', step: '04', label: 'Renewals & Certifications', sub: 'STQC, SSL, AMC & Reminders' },
+  { id: 'presales', step: '05', label: 'Pre-Sales Product Hub', sub: '3 Products & Sales Team Pitch' },
+  { id: 'estimates', step: '06', label: 'Quotations & Tickets', sub: '18% GST Quotes & SLA Helpdesk' },
 ];
 
 export const ACCOUNTS_TABS = [
-  { id: 'invoices', step: '01', label: 'Project Manpower & Billing', sub: 'Headcount, Hours, Tasks & Margin' },
-  { id: 'expenses', step: '02', label: 'HRMS Claims & Loan Payouts', sub: 'Approved Disbursals' },
-  { id: 'compliance', step: '03', label: 'GST & Statutory Filings', sub: '18% GST, EPF, ESIC, PT, TDS' },
+  { id: 'invoices', step: '01', label: 'Work Order Profit & Loss', sub: 'Manpower, Overtime & Margin' },
+  { id: 'salesPurchase', step: '02', label: 'Sales, Purchase & Dues', sub: 'Receivable, Payable & Expenses' },
+  { id: 'cashBook', step: '03', label: 'Cash Book Ledger', sub: 'Debit, Credit, Transfer & Bal' },
+  { id: 'bankStatement', step: '04', label: 'Bank Statement & Dues', sub: 'Bank In/Out & Pending Dues' },
+  { id: 'compliance', step: '05', label: 'Tax & GST Reconciliation', sub: 'GST, TCS, TDS, EPF & PT' },
+];
+
+export const INDIAN_STATES = [
+  'Maharashtra',
+  'Gujarat',
+  'Karnataka',
+  'Delhi NCR',
+  'Telangana',
+  'Tamil Nadu',
+  'Madhya Pradesh',
+  'Rajasthan',
+];
+
+export const WORK_CATEGORIES = [
+  '1) Issue of Smart ID Cards',
+  '2) Biometric Attendance Setup',
+  '3) Enterprise ERP & HRMS Rollout',
+  '4) Cloud Hosting & SSL Security',
+  '5) STQC & Compliance Audit',
+  '6) Custom Web & Portal Development',
 ];
 
 export const CRM_PIPELINE_STAGES = [

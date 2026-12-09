@@ -1,6 +1,7 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
+  LayoutDashboard,
   Users,
   Briefcase,
   IndianRupee,
@@ -24,15 +25,16 @@ import { usePortal } from '../context/PortalContext';
 import { HRM_TABS, CRM_TABS, ACCOUNTS_TABS } from '../constants/tabs';
 
 const TAB_ICONS = {
+  onboarding: UserCog,
   attendance: Clock,
   timesheet: ClipboardList,
-  onboarding: UserCog,
+  ess: Receipt,
   payroll: Wallet,
   clientVisits: MapPin,
   events: Cake,
-  ess: Receipt,
   loans: Landmark,
   pipeline: Briefcase,
+  presales: Sparkles,
   projects: FolderKanban,
   estimates: FilePlus,
   tickets: Ticket,
@@ -54,37 +56,54 @@ export default function Sidebar({ mobileOpen, onCloseMobile }) {
     invoices,
   } = usePortal();
 
+  const isLeadership = Boolean(currentUser?.isAdminOrHr || currentUser?.canManageProfiles);
+
+  // Regular employees only see their personal HRMS workflow (no Payroll, no CRM, no Accounts)
+  const visibleHrmTabs = isLeadership
+    ? HRM_TABS
+    : HRM_TABS.filter((t) => t.id !== 'payroll');
+
   const currentTabs =
-    activeSuite === 'hrms' ? HRM_TABS : activeSuite === 'crm' ? CRM_TABS : ACCOUNTS_TABS;
+    activeSuite === 'crm' && isLeadership
+      ? CRM_TABS
+      : activeSuite === 'accounts' && isLeadership
+      ? ACCOUNTS_TABS
+      : visibleHrmTabs;
 
   const unpaidCount = invoices.filter((i) => i.status !== 'Paid').length;
 
   const handleSelectTab = (tabId) => {
+    if (activeSuite === 'overview' || !isLeadership) {
+      setActiveSuite('hrms');
+    }
     setSubTab(tabId);
     if (onCloseMobile) onCloseMobile();
   };
 
-  const handleSelectSuite = (suiteId) => {
+ const handleSelectSuite = (suiteId) => {
+    if (!isLeadership && suiteId !== 'hrms') return;
     setActiveSuite(suiteId);
-    setSubTab(suiteId === 'hrms' ? 'attendance' : suiteId === 'crm' ? 'pipeline' : 'invoices');
+    if (suiteId !== 'overview') {
+      setSubTab(
+        suiteId === 'hrms'
+          ? isLeadership
+            ? 'onboarding'
+            : 'attendance'
+          : suiteId === 'crm'
+          ? 'crmDashboard'
+          : 'invoices'
+      );
+    }
     if (onCloseMobile) onCloseMobile();
   };
 
   const SidebarInner = () => (
-    <div className="flex flex-col justify-between h-full bg-gradient-to-b from-[#07112b] via-[#0c1c45] to-[#081330] text-slate-200 select-none">
-      {/* Top Brand Header */}
+    <div className="flex flex-col justify-between h-full bg-gradient-to-b from-[#07112b] via-[#0d1f4d] to-[#081330] text-slate-200 select-none">
       <div>
+        {/* Brand Header */}
         <div className="h-16 px-5 flex items-center justify-between border-b border-white/10">
           <div className="flex items-center gap-3 overflow-hidden">
             <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-400 via-blue-500 to-indigo-600 p-0.5 shadow-lg shrink-0 flex items-center justify-center">
-              <img
-                src="/tibe-allianz-logo.png"
-                alt="TIBE"
-                onError={(e) => {
-                  e.currentTarget.style.display = 'none';
-                }}
-                className="w-full h-full object-contain rounded-lg bg-white"
-              />
               <span className="font-extrabold text-white text-sm">TB</span>
             </div>
             <div className="overflow-hidden">
@@ -92,7 +111,7 @@ export default function Sidebar({ mobileOpen, onCloseMobile }) {
                 TIBE Allianz ERP
               </div>
               <div className="text-[10px] font-semibold uppercase tracking-wider text-sky-300 truncate">
-                Enterprise Suite v2.0
+                {isLeadership ? 'Executive Suite' : 'Employee Self-Service'}
               </div>
             </div>
           </div>
@@ -106,52 +125,80 @@ export default function Sidebar({ mobileOpen, onCloseMobile }) {
           )}
         </div>
 
-        {/* Quick Suite Switcher inside Sidebar */}
-        <div className="px-3.5 pt-4 pb-2">
-          <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-1.5 mb-2">
-            Enterprise Suites
-          </div>
-          <div className="grid grid-cols-3 gap-1.5 bg-black/30 p-1 rounded-xl border border-white/10">
-            {[
-              { id: 'hrms', label: 'HRMS', icon: Users, badge: employees.length },
-              { id: 'crm', label: 'CRM', icon: Briefcase, badge: deals.length },
-              { id: 'accounts', label: 'Accounts', icon: IndianRupee, badge: unpaidCount },
-            ].map((s) => {
-              const Icon = s.icon;
-              const isSelected = activeSuite === s.id;
-              return (
-                <button
-                  key={s.id}
-                  onClick={() => handleSelectSuite(s.id)}
-                  className={`relative py-2 px-1.5 rounded-lg text-[11px] font-extrabold flex flex-col items-center gap-1 transition ${
-                    isSelected ? 'text-white' : 'text-slate-400 hover:text-white'
-                  }`}
-                >
-                  {isSelected && (
-                    <motion.div
-                      layoutId="sidebarSuiteHighlight"
-                      className="absolute inset-0 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-lg shadow-md"
-                      transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-                    />
-                  )}
-                  <Icon className="relative z-10 w-3.5 h-3.5 text-sky-300" />
-                  <span className="relative z-10">{s.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        {/* Leadership Overall Command Center & Suite Switcher */}
+        {isLeadership && (
+          <>
+            <div className="px-3.5 pt-3">
+              <button
+                onClick={() => handleSelectSuite('overview')}
+                className={`w-full py-2.5 px-3 rounded-xl text-xs font-extrabold flex items-center justify-between transition ${
+                  activeSuite === 'overview'
+                    ? 'bg-gradient-to-r from-sky-500 to-blue-600 text-white shadow-md'
+                    : 'bg-white/10 text-sky-200 hover:bg-white/15'
+                }`}
+              >
+                <span className="flex items-center gap-2">
+                  <LayoutDashboard className="w-4 h-4" />
+                  <span>Overall Dashboard</span>
+                </span>
+                <span className="text-[10px] bg-black/25 px-1.5 py-0.5 rounded">All 3</span>
+              </button>
+            </div>
 
-        {/* Active Suite Sub-Navigation Tabs with Framer Motion Pill */}
-        <nav className="px-3.5 py-2 space-y-1 overflow-y-auto max-h-[calc(100vh-290px)]">
+            <div className="px-3.5 pt-3.5 pb-2">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-1.5 mb-2">
+                Enterprise Suites
+              </div>
+              <div className="grid grid-cols-3 gap-1.5 bg-black/30 p-1 rounded-xl border border-white/10">
+                {[
+                  { id: 'hrms', label: 'HRMS', icon: Users, badge: employees.length },
+                  { id: 'crm', label: 'CRM', icon: Briefcase, badge: deals.length },
+                  { id: 'accounts', label: 'Accounts', icon: IndianRupee, badge: unpaidCount },
+                ].map((s) => {
+                  const Icon = s.icon;
+                  const isSelected = activeSuite === s.id;
+                  return (
+                    <button
+                      key={s.id}
+                      onClick={() => handleSelectSuite(s.id)}
+                      className={`relative py-2 px-1.5 rounded-lg text-[11px] font-extrabold flex flex-col items-center gap-1 transition ${
+                        isSelected ? 'text-white' : 'text-slate-400 hover:text-white'
+                      }`}
+                    >
+                      {isSelected && (
+                        <motion.div
+                          layoutId="sidebarSuiteHighlight"
+                          className="absolute inset-0 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-lg shadow-md"
+                          transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                        />
+                      )}
+                      <Icon className="relative z-10 w-3.5 h-3.5 text-sky-300" />
+                      <span className="relative z-10">{s.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </>
+        )}
+
+        {/* Active Suite Chronological Workflow Tabs */}
+        <nav className="px-3.5 py-3 space-y-1 overflow-y-auto max-h-[calc(100vh-280px)]">
           <div className="px-1.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center justify-between">
-            <span>{activeSuite.toUpperCase()} Modules</span>
-            <span className="text-sky-400 font-mono">{currentTabs.length} Tabs</span>
+            <span>
+              {isLeadership
+                ? activeSuite === 'overview'
+                  ? 'HRMS Workflow'
+                  : `${activeSuite.toUpperCase()} Workflow`
+                : 'My HRMS Workspace'}
+            </span>
+            <span className="text-sky-400 font-mono">{currentTabs.length} Modules</span>
           </div>
 
-          {currentTabs.map((tab) => {
+          {currentTabs.map((tab, idx) => {
             const Icon = TAB_ICONS[tab.id] || Sparkles;
-            const isSelected = subTab === tab.id;
+            const isSelected = activeSuite !== 'overview' && subTab === tab.id;
+            const stepNum = String(idx + 1).padStart(2, '0');
             return (
               <motion.button
                 key={tab.id}
@@ -167,7 +214,7 @@ export default function Sidebar({ mobileOpen, onCloseMobile }) {
                 {isSelected && (
                   <motion.div
                     layoutId="sidebarActiveTabPill"
-                    className="absolute inset-0 bg-gradient-to-r from-blue-600/90 via-indigo-600/90 to-blue-700/90 rounded-xl shadow-lg border border-sky-400/30"
+                    className="absolute inset-0 bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 rounded-xl shadow-lg border border-sky-400/30"
                     transition={{ type: 'spring', stiffness: 400, damping: 32 }}
                   />
                 )}
@@ -186,7 +233,7 @@ export default function Sidebar({ mobileOpen, onCloseMobile }) {
                     isSelected ? 'bg-black/25 text-sky-200' : 'text-slate-400'
                   }`}
                 >
-                  {tab.step}
+                  {stepNum}
                 </span>
               </motion.button>
             );
@@ -221,12 +268,10 @@ export default function Sidebar({ mobileOpen, onCloseMobile }) {
 
   return (
     <>
-      {/* Desktop Fixed Sidebar */}
       <aside className="hidden lg:flex w-64 shrink-0 flex-col z-30 shadow-2xl">
         <SidebarInner />
       </aside>
 
-      {/* Mobile Slide-Out Sidebar Drawer */}
       <AnimatePresence>
         {mobileOpen && (
           <>

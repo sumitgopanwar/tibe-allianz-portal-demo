@@ -4,60 +4,89 @@ import { PortalProvider } from './context/PortalProvider';
 import { usePortal } from './context/PortalContext';
 import AuthGate from './components/AuthGate';
 import PortalLayout from './layout/PortalLayout';
+import OverallDashboard from './components/OverallDashboard';
 
 // HRMS Sub-Tabs (8)
+import OnboardingTab from './modules/hrms/OnboardingTab';
 import AttendanceTab from './modules/hrms/AttendanceTab';
 import TimesheetTab from './modules/hrms/TimesheetTab';
-import OnboardingTab from './modules/hrms/OnboardingTab';
+import ExpensesLeavesTab from './modules/hrms/ExpensesLeavesTab';
 import PayrollTab from './modules/hrms/PayrollTab';
 import ClientVisitsTab from './modules/hrms/ClientVisitsTab';
 import EventsTab from './modules/hrms/EventsTab';
-import ExpensesLeavesTab from './modules/hrms/ExpensesLeavesTab';
-import LoanTab from './modules/hrms/LoansTab';
-import InsightsDashboardTab from './modules/hrms/InsightsDashboardTab';
-// CRM Sub-Tabs (4)
+import LoansTab from './modules/hrms/LoansTab';
+
+// CRM Sub-Tabs (6)
+import CrmDashboardTab from './modules/crm/CrmDashboardTab';
 import PipelineTab from './modules/crm/PipelineTab';
 import ProjectsTab from './modules/crm/ProjectsTab';
+import RenewalsTab from './modules/crm/RenewalsTab';
+import PreSalesTab from './modules/crm/PreSalesTab';
 import EstimatesTab from './modules/crm/EstimatesTab';
 import TicketsTab from './modules/crm/TicketsTab';
-import PreSalesTab from './modules/crm/PreSalesTab';
 
-// Accounts Sub-Tabs (3)
+// Accounts Sub-Tabs (5)
 import InvoicesTab from './modules/accounts/InvoicesTab';
-import AccountExpensesTab from './modules/accounts/AccountExpensesTab';
+import SalesPurchaseTab from './modules/accounts/SalesPurchaseTab';
+import CashBookTab from './modules/accounts/CashBookTab';
+import BankStatementTab from './modules/accounts/BankStatementTab';
 import ComplianceTab from './modules/accounts/ComplianceTab';
 
 function WorkspaceRouter() {
-  const { activeSuite, subTab } = usePortal();
+  const { currentUser, activeSuite, subTab } = usePortal();
+  const isLeadership = Boolean(currentUser?.isAdminOrHr || currentUser?.canManageProfiles);
 
   const renderActiveView = () => {
-    if (activeSuite === 'hrms') {
+    // Strict Role-Based Access Control: Regular employees see ONLY their personal HRMS workspace
+    if (!isLeadership) {
       switch (subTab) {
-        case 'insights': return <InsightsDashboardTab />;
+        case 'onboarding': return <OnboardingTab />;
         case 'attendance': return <AttendanceTab />;
         case 'timesheet': return <TimesheetTab />;
-        case 'onboarding': return <OnboardingTab />;
-        case 'payroll': return <PayrollTab />;
+        case 'ess': return <ExpensesLeavesTab />;
         case 'clientVisits': return <ClientVisitsTab />;
         case 'events': return <EventsTab />;
-        case 'ess': return <ExpensesLeavesTab />;
         case 'loans': return <LoansTab />;
         default: return <AttendanceTab />;
       }
     }
+
+    if (activeSuite === 'overview') {
+      return <OverallDashboard />;
+    }
+
+    if (activeSuite === 'hrms') {
+      switch (subTab) {
+        case 'onboarding': return <OnboardingTab />;
+        case 'attendance': return <AttendanceTab />;
+        case 'timesheet': return <TimesheetTab />;
+        case 'ess': return <ExpensesLeavesTab />;
+        case 'payroll': return <PayrollTab />;
+        case 'clientVisits': return <ClientVisitsTab />;
+        case 'events': return <EventsTab />;
+        case 'loans': return <LoansTab />;
+        default: return <OnboardingTab />;
+      }
+    }
+
     if (activeSuite === 'crm') {
-  switch (subTab) {
-    case 'pipeline': return <PipelineTab />;
-    case 'presales': return <PreSalesTab />;
-    case 'projects': return <ProjectsTab />;
-    case 'estimates': return <EstimatesTab />;
-    case 'tickets': return <TicketsTab />;
-    default: return <PipelineTab />;
-  }
-}
+      switch (subTab) {
+        case 'crmDashboard': return <CrmDashboardTab />;
+        case 'pipeline': return <PipelineTab />;
+        case 'projects': return <ProjectsTab />;
+        case 'renewals': return <RenewalsTab />;
+        case 'presales': return <PreSalesTab />;
+        case 'estimates': return <EstimatesTab />;
+        case 'tickets': return <TicketsTab />;
+        default: return <CrmDashboardTab />;
+      }
+    }
+
     switch (subTab) {
       case 'invoices': return <InvoicesTab />;
-      case 'expenses': return <AccountExpensesTab />;
+      case 'salesPurchase': return <SalesPurchaseTab />;
+      case 'cashBook': return <CashBookTab />;
+      case 'bankStatement': return <BankStatementTab />;
       case 'compliance': return <ComplianceTab />;
       default: return <InvoicesTab />;
     }

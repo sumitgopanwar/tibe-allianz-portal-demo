@@ -1,0 +1,88 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Company {
+  id        String      @id
+  name      String
+  shortName String
+  sector    String
+  city      String
+  address   String
+  gstin     String
+  headcount Int
+  employees Employee[]
+  deals     Deal[]
+  invoices  Invoice[]
+  requests  HrRequest[]
+}
+
+model Employee {
+  id            String  @id
+  companyId     String
+  company       Company @relation(fields: [companyId], references: [id])
+  name          String
+  dept          String
+  role          String
+  monthlySalary Int
+  profile       Json
+  user          User?
+}
+
+model User {
+  id           Int       @id @default(autoincrement())
+  loginId      String    @unique
+  passwordHash String
+  name         String
+  title        String
+  isAdminOrHr  Boolean   @default(false)
+  suites       String[]
+  employeeId   String?   @unique
+  employee     Employee? @relation(fields: [employeeId], references: [id])
+}
+
+model Deal {
+  id        Int     @id @default(autoincrement())
+  companyId String
+  company   Company @relation(fields: [companyId], references: [id])
+  client    String
+  title     String
+  pipeline  String
+  stage     String
+  value     Int
+  owner     String
+  winProb   String
+  data      Json?
+}
+
+model Invoice {
+  id        String  @id
+  companyId String
+  company   Company @relation(fields: [companyId], references: [id])
+  client    String
+  project   String
+  base      Int
+  gst       Int
+  total     Int
+  status    String
+}
+
+model HrRequest {
+  id            Int      @id @default(autoincrement())
+  companyId     String
+  company       Company  @relation(fields: [companyId], references: [id])
+  empId         String
+  employee      String
+  category      String
+  type          String
+  detail        String
+  amount        String
+  foodOverLimit Boolean  @default(false)
+  status        String   @default("Pending Approval")
+  createdAt     DateTime @default(now())
+}
