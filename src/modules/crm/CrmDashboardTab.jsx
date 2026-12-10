@@ -4,22 +4,33 @@ import {
   CheckCircle2,
   Clock,
   PauseCircle,
-  TrendingUp,
-  ShoppingCart,
   BellRing,
-  RefreshCw,
   MessageCircle,
   Mail,
   Check,
-  Receipt,
+  ArrowDownLeft,
+  ArrowUpRight,
 } from 'lucide-react';
 import { usePortal } from '../../context/PortalContext';
 import { openWhatsAppMessage, openGmailCompose } from '../../utils/shareLinks';
 
 export default function CrmDashboardTab() {
-  const { deals, invoices, purchaseBills, renewalsList, setSubTab, triggerToast } = usePortal();
+  const {
+    employees,
+    deals,
+    invoices,
+    purchaseBills,
+    renewalsList,
+    hrRequests,
+    loansList,
+    complianceList,
+    setSubTab,
+    triggerToast,
+  } = usePortal();
+
   const [sectorFilter, setSectorFilter] = useState('ALL');
   const [sentAlerts, setSentAlerts] = useState({});
+  const [doneReminders, setDoneReminders] = useState({});
 
   const filteredDeals = deals.filter((d) =>
     sectorFilter === 'ALL' ? true : (d.sector || 'Private') === sectorFilter
@@ -30,70 +41,136 @@ export default function CrmDashboardTab() {
   const closedDeals = filteredDeals.filter((d) => d.stage === 'Closed').length;
   const inactiveDeals = filteredDeals.filter((d) => d.activeStatus === 'Inactive').length;
 
-  const totalSales = invoices.reduce((s, i) => s + Number(i.total || 0), 0);
-  const totalPurchase = (purchaseBills || []).reduce((s, p) => s + Number(p.totalAmount || 0), 0);
-  const upcomingRenewals = (renewalsList || []).filter((r) => r.status !== 'Renewed').length;
+  // ==================== SECTION 6: RECEIVABLES BREAKDOWN ====================
+  // 1. Sales Receivable (Pending client invoice balances)
+  const salesReceivable = invoices.reduce(
+    (s, i) => s + Math.max(0, Number(i.netReceivable ?? i.total) - Number(i.paidAmount || 0)),
+    0
+  );
+  // 2. TDS on Sales Receivable
+  const tdsOnSales = invoices.reduce((s, i) => s + Number(i.tdsDeducted || 0), 0);
+  // 3. ITC Claim on Purchase
+  const itcOnPurchase = (purchaseBills || []).reduce((s, p) => s + Number(p.gstAmount || 0), 0);
+  // 4. TCS / TCL Receivable
+  const tcsReceivable = deals.reduce((s, d) => s + Number(d.tcsReceivable || 0), 0);
 
-  // Client-Wise Monthly GST Summary
-  const clientGstRows = invoices.map((inv) => ({
-    id: inv.id,
-    client: inv.client,
-    project: inv.projectName,
-    taxable: Number(inv.base || 0),
-    gst: Number(inv.gst || 0),
-    total: Number(inv.total || 0),
-  }));
-  const monthlyOutputGst = clientGstRows.reduce((s, r) => s + r.gst, 0);
-  const monthlyInputGst = (purchaseBills || []).reduce((s, p) => s + Number(p.gstAmount || 0), 0);
-  const netGstPayable = Math.max(0, monthlyOutputGst - monthlyInputGst);
+  const totalReceivableSum = salesReceivable + tdsOnSales + itcOnPurchase + tcsReceivable;
 
-  // Unified Reminders
-  const activeReminders = [
+  // ==================== SECTION 6: PAYABLES BREAKDOWN ====================
+  // 1. Purchase Payable (Unpaid vendor bills)
+  const purchasePayable = (purchaseBills || [])
+    .filter((p) => p.status !== 'Paid')
+    .reduce((s, p) => s + Number(p.totalAmount || 0), 0);
+  // 2. Salary Payable (Monthly payroll net outflow)
+  const salaryPayable = employees.reduce((sum, emp) => {
+    const gross = Number(emp.monthlySalary || 25000);
+    const f = emp.statutoryFlags || {};
+    const basic = Math.round(gross * 0.5);
+    const epf = f.epf ? Math.min(3000, Math.round(basic * 0.12)) : 0;
+    const esi = f.esi ? Math.round(gross * 0.0075) : 0;
+    const pt = f.pt ? 200 : 0;
+    const tds = f.tds ? Math.round(gross * 0.05) : 0;
+    const emi = loansList
+      .filter((l) => l.empId === emp.empId && l.status === 'Active')
+      .reduce((s, l) => s + Number(l.monthlyEmi || 0), 0);
+    return sum + Math.max(0, gross - epf - esi - pt - tds - emi);
+  }, 0);
+  // 3. TDS on Purchase Payable (2% on vendor base)
+  const tdsOnPurchase = (purchaseBills || []).reduce(
+    (s, p) => s + Math.round(Number(p.baseAmount || 0) * 0.02),
+    0
+  );
+  // 4. GST Payable (Output GST - ITC)
+  const outputGst = invoices.reduce((s, i) => s + Number(i.gst || 0), 0);
+  const gstPayable = Math.max(0, outputGst - itcOnPurchase);
+  // 5. Expenses Payable (Approved/Pending employee claims)
+  const expensesPayable = hrRequests
+    .filter((r) => Number(r.amount || 0) > 0)
+    .reduce((s, r) => s + Number(r.amount || 0), 0);
+
+  const totalPayableSum =
+    purchasePayable + salaryPayable + tdsOnPurchase + gstPayable + expensesPayable;
+
+  // ==================== SECTION 7: ALL DATE-WISE REMINDERS ====================
+  // Covers: GST, TDS, PT, PF, ESI, ITR, Client, Salary, Server, Certificates, Assets
+  const allReminders = [
+    {
+      id: 'REM-ITR',
+      tag: 'ITR (Income Tax)',
+      client: 'TIBE Allianz Pvt Ltd — Corporate ITR-6 & Audit',
+      title: 'Advance Tax Q3 Installment & ITR Compliance Filing',
+      due: '15 Dec 2026',
+      phone: '919820955110',
+      email: 'namrata.accounts@tibeallianz.com',
+    },
+    ...(complianceList || []).map((c) => ({
+      id: `REM-${c.code}`,
+      tag: c.code,
+      client: `Statutory Compliance (${c.code})`,
+      title: `${c.name} — ₹${Number(c.amount).toLocaleString('en-IN')}`,
+      due: c.dueDate,
+      phone: '919820955110',
+      email: 'namrata.accounts@tibeallianz.com',
+    })),
+    {
+      id: 'REM-SALARY',
+      tag: 'Salary',
+      client: `Monthly Payroll (${employees.length} Staff)`,
+      title: `Salary Processing & Bank UTR — ₹${salaryPayable.toLocaleString('en-IN')}`,
+      due: '31 Dec 2026',
+      phone: '919833155019',
+      email: 'sanjana.hr@tibeallianz.com',
+    },
+    {
+      id: 'REM-ASSET',
+      tag: 'Assets (Warranty)',
+      client: 'Dell Latitude 5540 & Biometric Kit (#AST-01)',
+      title: 'Laptop & Biometric Hardware Warranty Expiry Check',
+      due: '28 Dec 2026',
+      phone: '919920461822',
+      email: 'dinesh.it@tibeallianz.com',
+    },
     ...filteredDeals
       .filter((d) => d.activeStatus !== 'Inactive' && d.stage !== 'Closed')
       .map((d) => ({
         id: d.id,
-        tag: `${d.sector || 'Private'} • ${d.state || 'MH'}`,
+        tag: `Client (${d.sector || 'Private'})`,
         client: d.company,
         title: d.followUpTask || 'Client Follow-Up',
         due: d.nextFollowUpDate || 'Tomorrow',
         phone: '919820011223',
         email: 'client@enterprise.in',
-        tab: 'pipeline',
       })),
     ...(renewalsList || [])
       .filter((r) => r.status !== 'Renewed')
       .map((r) => ({
         id: r.id,
-        tag: r.category,
+        tag: r.category === 'AMC Renewal' ? 'Server / AMC' : 'Certificates',
         client: r.client,
         title: r.itemName,
         due: r.expiryDate,
         phone: '919820011223',
         email: 'compliance@enterprise.in',
-        tab: 'renewals',
       })),
-  ];
+  ].filter((item) => !doneReminders[item.id]);
 
   const handleSendAlert = (rem, channel) => {
-    const msg = `Hello ${rem.client},\n\nReminder from TIBE Allianz Pvt Ltd regarding: ${rem.title} (Due: ${rem.due}).\n\nRegards,\nTIBE Allianz Team`;
+    const msg = `Hello,\n\nReminder from TIBE Allianz Pvt Ltd [${rem.tag}]:\n${rem.client} — ${rem.title}\nDue Date: ${rem.due}\n\nRegards,\nTIBE Allianz Team`;
     if (channel === 'whatsapp') {
       openWhatsAppMessage(rem.phone, msg);
     } else {
-      openGmailCompose(rem.email, `Reminder: ${rem.title}`, msg);
+      openGmailCompose(rem.email, `[${rem.tag}] Reminder: ${rem.client}`, msg);
     }
     setSentAlerts((prev) => ({ ...prev, [rem.id]: true }));
-    triggerToast(`✓ Reminder sent to ${rem.client} via ${channel === 'whatsapp' ? 'WhatsApp' : 'Gmail'}!`);
+    triggerToast(`✓ Reminder sent via ${channel === 'whatsapp' ? 'WhatsApp' : 'Gmail'}!`);
   };
 
   return (
     <div className="space-y-6">
-      {/* Clean Minimalist Header */}
+      {/* Clean Header */}
       <div className="bg-white px-6 py-4 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <h2 className="text-base font-extrabold text-slate-900">CRM Overview</h2>
-          <span className="text-xs text-slate-400">•</span>
-          <span className="text-xs font-semibold text-slate-500">Pipeline, GST & Reminders</span>
+          <h2 className="text-base font-extrabold text-slate-900">CRM, Receivables & Payables Dashboard</h2>
         </div>
 
         <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl text-xs">
@@ -102,7 +179,7 @@ export default function CrmDashboardTab() {
               key={sec}
               onClick={() => setSectorFilter(sec)}
               className={`px-3.5 py-1.5 rounded-lg font-bold transition ${
-                sectorFilter === sec ? 'bg-slate-900 text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                sectorFilter === sec ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               {sec === 'ALL' ? 'All Sectors' : sec}
@@ -111,166 +188,188 @@ export default function CrmDashboardTab() {
         </div>
       </div>
 
-      {/* Clean 4-Card Deal Summary */}
+      {/* Deal Lifecycle Summary Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
-        <button onClick={() => setSubTab('pipeline')} className="bg-white p-5 rounded-2xl border border-slate-200/80 hover:border-blue-400 text-left transition">
-          <div className="flex items-center justify-between text-slate-400 font-bold text-[11px] uppercase">
+        <button onClick={() => setSubTab('pipeline')} className="bg-white p-4 rounded-2xl border border-slate-200/80 hover:border-blue-400 text-left">
+          <div className="flex items-center justify-between text-slate-400 font-bold text-[10px] uppercase">
             <span>Total Deals</span>
             <Briefcase className="w-4 h-4 text-blue-600" />
           </div>
-          <div className="text-2xl font-extrabold text-slate-900 mt-2">{totalDeals}</div>
+          <div className="text-2xl font-extrabold text-slate-900 mt-1">{totalDeals}</div>
         </button>
 
-        <button onClick={() => setSubTab('pipeline')} className="bg-white p-5 rounded-2xl border border-slate-200/80 hover:border-emerald-400 text-left transition">
-          <div className="flex items-center justify-between text-slate-400 font-bold text-[11px] uppercase">
+        <button onClick={() => setSubTab('pipeline')} className="bg-white p-4 rounded-2xl border border-slate-200/80 hover:border-emerald-400 text-left">
+          <div className="flex items-center justify-between text-slate-400 font-bold text-[10px] uppercase">
             <span>Active Leads</span>
             <Clock className="w-4 h-4 text-emerald-600" />
           </div>
-          <div className="text-2xl font-extrabold text-emerald-700 mt-2">{activeLeads}</div>
+          <div className="text-2xl font-extrabold text-emerald-700 mt-1">{activeLeads}</div>
         </button>
 
-        <button onClick={() => setSubTab('projects')} className="bg-white p-5 rounded-2xl border border-slate-200/80 hover:border-indigo-400 text-left transition">
-          <div className="flex items-center justify-between text-slate-400 font-bold text-[11px] uppercase">
+        <button onClick={() => setSubTab('projects')} className="bg-white p-4 rounded-2xl border border-slate-200/80 hover:border-indigo-400 text-left">
+          <div className="flex items-center justify-between text-slate-400 font-bold text-[10px] uppercase">
             <span>Closed Deals</span>
             <CheckCircle2 className="w-4 h-4 text-indigo-600" />
           </div>
-          <div className="text-2xl font-extrabold text-indigo-800 mt-2">{closedDeals}</div>
+          <div className="text-2xl font-extrabold text-indigo-800 mt-1">{closedDeals}</div>
         </button>
 
-        <button onClick={() => setSubTab('pipeline')} className="bg-white p-5 rounded-2xl border border-slate-200/80 hover:border-amber-400 text-left transition">
-          <div className="flex items-center justify-between text-slate-400 font-bold text-[11px] uppercase">
+        <button onClick={() => setSubTab('pipeline')} className="bg-white p-4 rounded-2xl border border-slate-200/80 hover:border-amber-400 text-left">
+          <div className="flex items-center justify-between text-slate-400 font-bold text-[10px] uppercase">
             <span>Inactive</span>
             <PauseCircle className="w-4 h-4 text-amber-500" />
           </div>
-          <div className="text-2xl font-extrabold text-amber-700 mt-2">{inactiveDeals}</div>
+          <div className="text-2xl font-extrabold text-amber-700 mt-1">{inactiveDeals}</div>
         </button>
       </div>
 
-      {/* Clean 4-Card Finance & Alerts Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
-        <div className="bg-gradient-to-br from-blue-600 to-indigo-700 text-white p-5 rounded-2xl shadow-xs">
-          <div className="flex items-center justify-between text-sky-200 text-[11px] font-bold uppercase">
-            <span>Total Sales</span>
-            <TrendingUp className="w-4 h-4" />
-          </div>
-          <div className="text-xl font-extrabold mt-2">₹{totalSales.toLocaleString('en-IN')}</div>
-        </div>
-
-        <div className="bg-gradient-to-br from-slate-800 to-slate-900 text-white p-5 rounded-2xl shadow-xs">
-          <div className="flex items-center justify-between text-slate-300 text-[11px] font-bold uppercase">
-            <span>Total Purchase</span>
-            <ShoppingCart className="w-4 h-4 text-amber-400" />
-          </div>
-          <div className="text-xl font-extrabold mt-2">₹{totalPurchase.toLocaleString('en-IN')}</div>
-        </div>
-
-        <button onClick={() => setSubTab('renewals')} className="bg-gradient-to-br from-emerald-600 to-teal-700 text-white p-5 rounded-2xl shadow-xs text-left">
-          <div className="flex items-center justify-between text-emerald-100 text-[11px] font-bold uppercase">
-            <span>Renewals</span>
-            <RefreshCw className="w-4 h-4" />
-          </div>
-          <div className="text-xl font-extrabold mt-2">{upcomingRenewals} Due</div>
-        </button>
-
-        <div className="bg-gradient-to-br from-amber-500 to-orange-600 text-white p-5 rounded-2xl shadow-xs">
-          <div className="flex items-center justify-between text-amber-100 text-[11px] font-bold uppercase">
-            <span>Reminders</span>
-            <BellRing className="w-4 h-4" />
-          </div>
-          <div className="text-xl font-extrabold mt-2">{activeReminders.length} Active</div>
-        </div>
-      </div>
-
-      {/* Client Monthly GST Summary + WhatsApp/Gmail Reminders */}
+      {/* SECTION 6 MATRIX: TOTAL RECEIVABLE VS. TOTAL PAYABLE COLUMNS */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 text-xs">
-        {/* Monthly Client GST Card */}
-        <div className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-2xs space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-              <Receipt className="w-4 h-4 text-blue-700" /> Client Monthly GST (Dec 2026)
-            </h3>
-            <span className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-800 font-extrabold">
-              Net Payable: ₹{netGstPayable.toLocaleString('en-IN')}
-            </span>
-          </div>
-
-          <div className="grid grid-cols-3 gap-2.5 text-center bg-slate-50 p-3 rounded-xl border border-slate-100">
-            <div>
-              <div className="text-[10px] font-bold text-slate-400 uppercase">Output GST</div>
-              <div className="font-extrabold text-slate-900 mt-0.5">₹{monthlyOutputGst.toLocaleString('en-IN')}</div>
+        {/* Column 1: Total Receivable (Sales, TDS on Sales, ITC Claim on Purchase, TCS/TCL) */}
+        <div className="bg-white p-6 rounded-2xl border-2 border-emerald-200/80 shadow-xs space-y-4">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div className="flex items-center gap-2">
+              <span className="p-2 rounded-xl bg-emerald-100 text-emerald-700">
+                <ArrowDownLeft className="w-4 h-4" />
+              </span>
+              <div>
+                <h3 className="text-sm font-extrabold text-slate-900">Total Receivable</h3>
+                <span className="text-[11px] text-slate-400">Sales, TDS, ITC & TCS (TCL)</span>
+              </div>
             </div>
-            <div>
-              <div className="text-[10px] font-bold text-slate-400 uppercase">Input ITC</div>
-              <div className="font-extrabold text-emerald-700 mt-0.5">−₹{monthlyInputGst.toLocaleString('en-IN')}</div>
-            </div>
-            <div>
-              <div className="text-[10px] font-bold text-slate-400 uppercase">Net GST</div>
-              <div className="font-extrabold text-blue-800 mt-0.5">₹{netGstPayable.toLocaleString('en-IN')}</div>
+            <div className="text-xl font-extrabold text-emerald-700">
+              ₹{totalReceivableSum.toLocaleString('en-IN')}
             </div>
           </div>
 
           <div className="divide-y divide-slate-100">
-            {clientGstRows.map((row) => (
-              <div key={row.id} className="py-2.5 flex items-center justify-between">
-                <div>
-                  <div className="font-bold text-slate-900">{row.client}</div>
-                  <div className="text-[11px] text-slate-400">{row.project}</div>
-                </div>
-                <div className="text-right">
-                  <div className="font-extrabold text-blue-800">₹{row.gst.toLocaleString('en-IN')} GST</div>
-                  <div className="text-[10px] text-slate-400">on ₹{row.taxable.toLocaleString('en-IN')}</div>
-                </div>
-              </div>
-            ))}
+            <div className="py-2.5 flex justify-between items-center">
+              <span className="font-bold text-slate-700">1. Sales (Client Invoices Due)</span>
+              <span className="font-extrabold text-slate-900">₹{salesReceivable.toLocaleString('en-IN')}</span>
+            </div>
+            <div className="py-2.5 flex justify-between items-center">
+              <span className="font-bold text-slate-700">2. TDS on Sales (Sec 194J / 194C)</span>
+              <span className="font-extrabold text-indigo-700">₹{tdsOnSales.toLocaleString('en-IN')}</span>
+            </div>
+            <div className="py-2.5 flex justify-between items-center">
+              <span className="font-bold text-slate-700">3. ITC Claim on Purchase (GSTR-2B)</span>
+              <span className="font-extrabold text-emerald-700">₹{itcOnPurchase.toLocaleString('en-IN')}</span>
+            </div>
+            <div className="py-2.5 flex justify-between items-center">
+              <span className="font-bold text-slate-700">4. TCS Receivable (TCL)</span>
+              <span className="font-extrabold text-blue-700">₹{tcsReceivable.toLocaleString('en-IN')}</span>
+            </div>
           </div>
         </div>
 
-        {/* Reminders with 1-Click WhatsApp & Gmail + Sent Confirmation */}
-        <div className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-2xs space-y-4">
-          <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-            <BellRing className="w-4 h-4 text-amber-500" /> Client & Renewal Reminders
-          </h3>
+        {/* Column 2: Total Payable (Purchase, Salary, TDS on Purchase, GST Payable, Expenses) */}
+        <div className="bg-white p-6 rounded-2xl border-2 border-rose-200/80 shadow-xs space-y-4">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div className="flex items-center gap-2">
+              <span className="p-2 rounded-xl bg-rose-100 text-rose-700">
+                <ArrowUpRight className="w-4 h-4" />
+              </span>
+              <div>
+                <h3 className="text-sm font-extrabold text-slate-900">Total Payable</h3>
+                <span className="text-[11px] text-slate-400">Purchase, Salary, TDS, GST & Expenses</span>
+              </div>
+            </div>
+            <div className="text-xl font-extrabold text-rose-700">
+              ₹{totalPayableSum.toLocaleString('en-IN')}
+            </div>
+          </div>
 
           <div className="divide-y divide-slate-100">
-            {activeReminders.map((rem) => {
-              const isSent = Boolean(sentAlerts[rem.id]);
-              return (
-                <div key={rem.id} className="py-3 flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold text-slate-900">{rem.client}</span>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-600">
+            <div className="py-2 flex justify-between items-center">
+              <span className="font-bold text-slate-700">1. Purchase (Vendor Bills)</span>
+              <span className="font-extrabold text-slate-900">₹{purchasePayable.toLocaleString('en-IN')}</span>
+            </div>
+            <div className="py-2 flex justify-between items-center">
+              <span className="font-bold text-slate-700">2. Salary (Monthly Net Payroll)</span>
+              <span className="font-extrabold text-slate-900">₹{salaryPayable.toLocaleString('en-IN')}</span>
+            </div>
+            <div className="py-2 flex justify-between items-center">
+              <span className="font-bold text-slate-700">3. TDS on Purchase</span>
+              <span className="font-extrabold text-indigo-700">₹{tdsOnPurchase.toLocaleString('en-IN')}</span>
+            </div>
+            <div className="py-2 flex justify-between items-center">
+              <span className="font-bold text-slate-700">4. GST Payable (Net Output GST)</span>
+              <span className="font-extrabold text-rose-700">₹{gstPayable.toLocaleString('en-IN')}</span>
+            </div>
+            <div className="py-2 flex justify-between items-center">
+              <span className="font-bold text-slate-700">5. Expenses (HRMS & Field Claims)</span>
+              <span className="font-extrabold text-amber-700">₹{expensesPayable.toLocaleString('en-IN')}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* SECTION 7: ALL DATE-WISE REMINDERS (GST, TDS, PT, PF, ESI, ITR, Client, Salary, Server, Certificates, Assets) */}
+      <div className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-2xs space-y-4 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+            <BellRing className="w-4 h-4 text-amber-500" />
+            <span>Date-Wise Compliance, Tax (ITR/GST/TDS/PF/ESI/PT) & Client Reminders ({allReminders.length})</span>
+          </h3>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left">
+            <thead>
+              <tr className="bg-slate-50 text-slate-500 border-b border-slate-200">
+                <th className="p-3">Category</th>
+                <th className="p-3">Entity / Filing</th>
+                <th className="p-3">Purpose / Details</th>
+                <th className="p-3">Due Date</th>
+                <th className="p-3 text-right">Send Reminder & Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {allReminders.map((rem) => {
+                const isSent = Boolean(sentAlerts[rem.id]);
+                return (
+                  <tr key={rem.id} className="hover:bg-slate-50">
+                    <td className="p-3 whitespace-nowrap">
+                      <span className="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200 font-extrabold text-[10px]">
                         {rem.tag}
                       </span>
+                    </td>
+                    <td className="p-3 font-bold text-slate-900">{rem.client}</td>
+                    <td className="p-3 text-slate-600">{rem.title}</td>
+                    <td className="p-3 font-mono font-bold text-rose-700 whitespace-nowrap">{rem.due}</td>
+                    <td className="p-3 text-right whitespace-nowrap space-x-1.5">
                       {isSent && (
-                        <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 inline-flex items-center gap-1">
+                        <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-extrabold text-[10px] inline-flex items-center gap-0.5 mr-1">
                           <Check className="w-3 h-3" /> Sent
                         </span>
                       )}
-                    </div>
-                    <div className="text-[11px] text-slate-500 mt-0.5">
-                      {rem.title} • <b>{rem.due}</b>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      onClick={() => handleSendAlert(rem, 'whatsapp')}
-                      className="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold inline-flex items-center gap-1"
-                    >
-                      <MessageCircle className="w-3.5 h-3.5" /> WhatsApp
-                    </button>
-                    <button
-                      onClick={() => handleSendAlert(rem, 'gmail')}
-                      className="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 font-bold inline-flex items-center gap-1"
-                    >
-                      <Mail className="w-3.5 h-3.5" /> Gmail
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+                      <button
+                        onClick={() => handleSendAlert(rem, 'whatsapp')}
+                        className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold inline-flex items-center gap-1"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" /> WhatsApp
+                      </button>
+                      <button
+                        onClick={() => handleSendAlert(rem, 'gmail')}
+                        className="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 font-bold inline-flex items-center gap-1"
+                      >
+                        <Mail className="w-3.5 h-3.5" /> Gmail
+                      </button>
+                      <button
+                        onClick={() => {
+                          setDoneReminders((p) => ({ ...p, [rem.id]: true }));
+                          triggerToast(`✓ Marked "${rem.tag}" reminder as Done!`);
+                        }}
+                        className="px-2.5 py-1 rounded-lg bg-slate-900 text-white font-bold hover:bg-slate-800"
+                      >
+                        Done
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       </div>
     </div>

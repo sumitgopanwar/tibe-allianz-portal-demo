@@ -19,17 +19,19 @@ import LoansTab from './modules/hrms/LoansTab';
 // CRM Sub-Tabs (6)
 import CrmDashboardTab from './modules/crm/CrmDashboardTab';
 import PipelineTab from './modules/crm/PipelineTab';
+import SocialLeadsTab from './modules/crm/SocialLeadsTab';
 import ProjectsTab from './modules/crm/ProjectsTab';
 import RenewalsTab from './modules/crm/RenewalsTab';
 import PreSalesTab from './modules/crm/PreSalesTab';
 import EstimatesTab from './modules/crm/EstimatesTab';
 import TicketsTab from './modules/crm/TicketsTab';
 
-// Accounts Sub-Tabs (5)
+// Accounts Sub-Tabs (6)
 import InvoicesTab from './modules/accounts/InvoicesTab';
 import SalesPurchaseTab from './modules/accounts/SalesPurchaseTab';
 import CashBookTab from './modules/accounts/CashBookTab';
 import BankStatementTab from './modules/accounts/BankStatementTab';
+import AssetWarrantyTab from './modules/accounts/AssetWarrantyTab';
 import ComplianceTab from './modules/accounts/ComplianceTab';
 
 function WorkspaceRouter() {
@@ -37,7 +39,6 @@ function WorkspaceRouter() {
   const isLeadership = Boolean(currentUser?.isAdminOrHr || currentUser?.canManageProfiles);
 
   const renderActiveView = () => {
-    // Strict Role-Based Access Control: Regular employees see ONLY their personal HRMS workspace
     if (!isLeadership) {
       switch (subTab) {
         case 'onboarding': return <OnboardingTab />;
@@ -73,6 +74,7 @@ function WorkspaceRouter() {
       switch (subTab) {
         case 'crmDashboard': return <CrmDashboardTab />;
         case 'pipeline': return <PipelineTab />;
+        case 'socialLeads': return <SocialLeadsTab />;
         case 'projects': return <ProjectsTab />;
         case 'renewals': return <RenewalsTab />;
         case 'presales': return <PreSalesTab />;
@@ -87,6 +89,7 @@ function WorkspaceRouter() {
       case 'salesPurchase': return <SalesPurchaseTab />;
       case 'cashBook': return <CashBookTab />;
       case 'bankStatement': return <BankStatementTab />;
+      case 'assets': return <AssetWarrantyTab />;
       case 'compliance': return <ComplianceTab />;
       default: return <InvoicesTab />;
     }
