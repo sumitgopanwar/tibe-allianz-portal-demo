@@ -10,20 +10,21 @@ export const HRM_TABS = [
 ];
 
 export const CRM_TABS = [
-  { id: 'crmDashboard', step: '01', label: 'CRM Overall Dashboard', sub: 'Deals, Sales, Purchase & Reminders' },
+  { id: 'crmDashboard', step: '01', label: 'CRM & Tax Dashboard', sub: 'Receivables, Payables & Reminders' },
   { id: 'pipeline', step: '02', label: 'Govt & Private Leads', sub: 'State-Wise Pipeline & Status' },
-  { id: 'projects', step: '03', label: 'Work Orders & Profit/Loss', sub: 'Tender, Docs, Overtime & Margin' },
-  { id: 'renewals', step: '04', label: 'Renewals & Certifications', sub: 'STQC, SSL, AMC & Reminders' },
-  { id: 'presales', step: '05', label: 'Pre-Sales Product Hub', sub: '3 Products & Sales Team Pitch' },
-  { id: 'estimates', step: '06', label: 'Quotations & Tickets', sub: '18% GST Quotes & SLA Helpdesk' },
+  { id: 'socialLeads', step: '03', label: 'FB, Insta, WA & Gmail', sub: 'Social Lead Ads & Cloud API' },
+  { id: 'projects', step: '04', label: 'Work Orders & Profit/Loss', sub: 'Tender, Docs, Overtime & Margin' },
+  { id: 'renewals', step: '05', label: 'Renewals & Certifications', sub: 'STQC, SSL, Server & Reminders' },
+  { id: 'presales', step: '06', label: 'Pre-Sales & Quotations', sub: '3 Products & 18% GST Quotes' },
 ];
 
 export const ACCOUNTS_TABS = [
   { id: 'invoices', step: '01', label: 'Work Order Profit & Loss', sub: 'Manpower, Overtime & Margin' },
   { id: 'salesPurchase', step: '02', label: 'Sales, Purchase & Dues', sub: 'Receivable, Payable & Expenses' },
   { id: 'cashBook', step: '03', label: 'Cash Book Ledger', sub: 'Debit, Credit, Transfer & Bal' },
-  { id: 'bankStatement', step: '04', label: 'Bank Statement & Dues', sub: 'Bank In/Out & Pending Dues' },
-  { id: 'compliance', step: '05', label: 'Tax & GST Reconciliation', sub: 'GST, TCS, TDS, EPF & PT' },
+  { id: 'bankStatement', step: '04', label: 'Bank Statement & BRS', sub: 'Bank In/Out & Pending Dues' },
+  { id: 'assets', step: '05', label: 'Assets & PDF Bill OCR', sub: 'Laptop Warranty & Claude OCR' },
+  { id: 'compliance', step: '06', label: 'GST, TDS, TCS & ITR', sub: 'GSTR-2B/3B, PF, ESI & PT' },
 ];
 
 export const INDIAN_STATES = [

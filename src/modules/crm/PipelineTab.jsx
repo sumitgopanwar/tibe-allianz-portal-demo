@@ -1,44 +1,39 @@
 import React, { useState } from 'react';
-import { Plus, ArrowRight, History, X, CalendarClock, Compass } from 'lucide-react';
-import { CRM_PIPELINE_STAGES, STAGE_DEPARTMENT_MAP } from '../../constants/tabs';
+import {
+  Briefcase,
+  Plus,
+  ArrowRight,
+  MessageCircle,
+  Mail,
+  Check,
+} from 'lucide-react';
 import { usePortal } from '../../context/PortalContext';
+import { CRM_PIPELINE_STAGES, INDIAN_STATES } from '../../constants/tabs';
+import { openWhatsAppMessage, openGmailCompose } from '../../utils/shareLinks';
 
 export default function PipelineTab() {
-  const {
-    deals,
-    timesheetEntries,
-    advanceDealStage,
-    updateDealFollowUp,
-    createNewDeal,
-    selectedDealDrawer,
-    setSelectedDealDrawer,
-  } = usePortal();
+  const { deals, advanceDealStage, createNewDeal, triggerToast } = usePortal();
 
-  const [newLeadOpen, setNewLeadOpen] = useState(false);
+  const [sectorFilter, setSectorFilter] = useState('ALL');
+  const [stateFilter, setStateFilter] = useState('ALL');
+  const [showAdd, setShowAdd] = useState(false);
+  const [sentIds, setSentIds] = useState({});
+
   const [form, setForm] = useState({
     company: '',
     title: '',
-    value: 450000,
+    sector: 'Private',
+    state: 'Maharashtra',
+    value: 350000,
     stage: 'Lead',
-    nextFollowUpDate: '10 Dec 2026, 11:30 AM',
-    followUpTask: 'Initial requirement discovery call',
-    processAhead: 'Conduct product demo → Send 18% GST quotation',
+    followUpTask: 'Initial discovery & product demo',
   });
 
-  const [followUpEdit, setFollowUpEdit] = useState({
-    nextFollowUpDate: '',
-    followUpTask: '',
-    processAhead: '',
+  const filtered = deals.filter((d) => {
+    if (sectorFilter !== 'ALL' && (d.sector || 'Private') !== sectorFilter) return false;
+    if (stateFilter !== 'ALL' && (d.state || 'Maharashtra') !== stateFilter) return false;
+    return true;
   });
-
-  const openDrawer = (deal) => {
-    setSelectedDealDrawer(deal);
-    setFollowUpEdit({
-      nextFollowUpDate: deal.nextFollowUpDate || '10 Dec 2026, 11:30 AM',
-      followUpTask: deal.followUpTask || '',
-      processAhead: deal.processAhead || '',
-    });
-  };
 
   const handleCreate = (e) => {
     e.preventDefault();
@@ -47,239 +42,227 @@ export default function PipelineTab() {
     setForm({
       company: '',
       title: '',
-      value: 450000,
+      sector: 'Private',
+      state: 'Maharashtra',
+      value: 350000,
       stage: 'Lead',
-      nextFollowUpDate: '10 Dec 2026, 11:30 AM',
-      followUpTask: 'Initial requirement discovery call',
-      processAhead: 'Conduct product demo → Send 18% GST quotation',
+      followUpTask: 'Initial discovery & product demo',
     });
-    setNewLeadOpen(false);
+    setShowAdd(false);
+  };
+
+  const sendClientFollowUp = (deal, channel) => {
+    const msg = `Hello ${deal.company},\n\nFollow-up from TIBE Allianz Pvt Ltd regarding "${deal.title}" (${deal.followUpTask || 'Project Discussion'}).\n\nRegards,\nTIBE Allianz Team`;
+    if (channel === 'whatsapp') {
+      openWhatsAppMessage('919820011223', msg);
+    } else {
+      openGmailCompose('client@enterprise.in', `Follow-Up: ${deal.title}`, msg);
+    }
+    setSentIds((prev) => ({ ...prev, [deal.id]: true }));
+    triggerToast(`✓ Follow-up sent to ${deal.company} via ${channel === 'whatsapp' ? 'WhatsApp' : 'Gmail'}!`);
   };
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
+    <div className="space-y-6 text-xs">
+      {/* Clean Header & Sector / State Filters */}
+      <div className="bg-white px-6 py-4 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <Briefcase className="w-5 h-5 text-blue-700" />
           <h2 className="text-base font-extrabold text-slate-900">
-            5-Client CRM Lifecycle Pipeline (Lead → Pre-Sales → Proposal → Won → Ongoing Project → Delivery → Closed)
+            Govt & Private Leads ({filtered.length})
           </h2>
-          <p className="text-xs text-slate-500">
-            Displays next follow-up date, follow-up task, process ahead & active interns/employees from HRMS
-          </p>
         </div>
-        <button
-          onClick={() => setNewLeadOpen(true)}
-          className="px-4 py-2 bg-blue-700 hover:bg-blue-800 text-white rounded-xl text-xs font-bold flex items-center gap-1.5"
-        >
-          <Plus className="w-4 h-4" /> Add Client Opportunity
-        </button>
-      </div>
 
-      <div className="overflow-x-auto pb-3">
-        <div className="grid grid-flow-col auto-cols-[290px] gap-3.5">
-          {CRM_PIPELINE_STAGES.map((stage) => {
-            const items = deals.filter((d) => d.stage === stage);
-            return (
-              <div
-                key={stage}
-                className="bg-slate-200/70 p-3 rounded-2xl border border-slate-200 flex flex-col gap-3 min-h-[430px]"
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center bg-slate-100 p-1 rounded-xl">
+            {['ALL', 'Government', 'Private'].map((sec) => (
+              <button
+                key={sec}
+                onClick={() => setSectorFilter(sec)}
+                className={`px-3 py-1 rounded-lg font-bold transition ${
+                  sectorFilter === sec ? 'bg-slate-900 text-white' : 'text-slate-600'
+                }`}
               >
-                <div className="flex items-center justify-between px-1">
-                  <div>
-                    <div className="text-xs font-extrabold text-slate-900">{stage}</div>
-                    <div className="text-[10px] text-slate-500">{STAGE_DEPARTMENT_MAP[stage]}</div>
-                  </div>
-                  <span className="text-xs font-bold bg-white px-2 py-0.5 rounded-full text-slate-700 border">
-                    {items.length}
-                  </span>
-                </div>
+                {sec === 'ALL' ? 'All Sectors' : sec}
+              </button>
+            ))}
+          </div>
 
-                <div className="space-y-3">
-                  {items.map((deal) => {
-                    const totalHours = timesheetEntries
-                      .filter((t) => t.projectId === deal.id || t.project === deal.title)
-                      .reduce((sum, t) => sum + Number(t.hours || 0), 0);
+          <select
+            value={stateFilter}
+            onChange={(e) => setStateFilter(e.target.value)}
+            className="p-2 border border-slate-300 rounded-xl bg-slate-50 font-bold text-slate-800"
+          >
+            <option value="ALL">All States</option>
+            {INDIAN_STATES.map((st) => (
+              <option key={st} value={st}>{st}</option>
+            ))}
+          </select>
 
-                    return (
-                      <div
-                        key={deal.id}
-                        className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs hover:border-blue-400 transition space-y-2.5 text-xs"
-                      >
-                        <div onClick={() => openDrawer(deal)} className="cursor-pointer space-y-1">
-                          <div className="font-extrabold text-blue-800 hover:underline">{deal.company}</div>
-                          <div className="font-semibold text-slate-800">{deal.title}</div>
-                          <div className="text-[11px] font-bold text-slate-500">
-                            ₹{Number(deal.value).toLocaleString('en-IN')} • {totalHours.toFixed(1)}h logged
-                          </div>
-                        </div>
-
-                        {/* Follow-Up Schedule & Process Ahead Box */}
-                        <div className="p-2.5 rounded-lg bg-amber-50/70 border border-amber-200/80 space-y-1 text-[11px]">
-                          <div className="font-bold text-amber-950 flex items-center gap-1">
-                            <CalendarClock className="w-3.5 h-3.5 text-amber-700 shrink-0" />
-                            <span>Follow-Up: {deal.nextFollowUpDate || '10 Dec 2026'}</span>
-                          </div>
-                          <div className="text-slate-700"><b>Task:</b> {deal.followUpTask || 'Client review call'}</div>
-                          <div className="text-blue-900 flex items-start gap-1 pt-0.5">
-                            <Compass className="w-3.5 h-3.5 text-blue-700 shrink-0 mt-0.5" />
-                            <span><b>Next:</b> {deal.processAhead || 'Advance stage'}</span>
-                          </div>
-                        </div>
-
-                        {/* Assigned Team from HRMS */}
-                        <div className="pt-1 border-t border-slate-100">
-                          <div className="text-[10px] font-bold uppercase text-slate-400 mb-1">
-                            Working Team (HRMS Sync):
-                          </div>
-                          <div className="flex flex-wrap gap-1">
-                            {(deal.assignedEmployees || []).length > 0 ? (
-                              deal.assignedEmployees.map((emp) => (
-                                <span
-                                  key={emp}
-                                  className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold text-[10px]"
-                                >
-                                  {emp}
-                                </span>
-                              ))
-                            ) : (
-                              <span className="text-[10px] text-slate-400 italic">No task logs yet</span>
-                            )}
-                          </div>
-                        </div>
-
-                        <div className="flex items-center justify-between pt-2 border-t border-slate-100">
-                          <button
-                            onClick={() => openDrawer(deal)}
-                            className="text-[11px] font-bold text-slate-600 hover:text-blue-700"
-                          >
-                            History & Follow-Up ({(deal.history || []).length})
-                          </button>
-                          {stage !== 'Closed' && (
-                            <button
-                              onClick={() => advanceDealStage(deal.id, 1)}
-                              className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-700 hover:text-white font-bold flex items-center gap-1 transition"
-                            >
-                              Next <ArrowRight className="w-3 h-3" />
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            );
-          })}
+          <button
+            onClick={() => setShowAdd((p) => !p)}
+            className="px-4 py-2 bg-blue-700 hover:bg-blue-800 text-white rounded-xl font-extrabold flex items-center gap-1.5"
+          >
+            <Plus className="w-4 h-4" /> New Lead
+          </button>
         </div>
       </div>
 
-      {/* Full Department History & Follow-Up Updater Drawer */}
-      {selectedDealDrawer && (
-        <div className="fixed inset-0 bg-slate-900/50 z-50 flex justify-end">
-          <div className="bg-white w-full max-w-md h-full p-6 overflow-y-auto shadow-2xl space-y-5 text-xs">
-            <div className="flex items-start justify-between border-b border-slate-200 pb-3">
-              <div>
-                <span className="text-[10px] font-bold uppercase bg-blue-100 text-blue-800 px-2 py-0.5 rounded">
-                  {selectedDealDrawer.stage} • {STAGE_DEPARTMENT_MAP[selectedDealDrawer.stage]}
-                </span>
-                <h3 className="text-base font-extrabold text-slate-900 mt-1">{selectedDealDrawer.title}</h3>
-                <p className="text-slate-500">{selectedDealDrawer.company}</p>
-              </div>
-              <button onClick={() => setSelectedDealDrawer(null)} className="p-1.5 rounded-lg hover:bg-slate-100">
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            {/* Update Follow-Up & Next Process Form */}
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                updateDealFollowUp(selectedDealDrawer.id, followUpEdit);
-              }}
-              className="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2.5"
-            >
-              <div className="font-extrabold text-amber-950">Update Follow-Up Schedule & Process Ahead</div>
-              <div>
-                <label className="font-bold text-slate-700 block mb-0.5">When to Follow Up</label>
-                <input
-                  type="text"
-                  value={followUpEdit.nextFollowUpDate}
-                  onChange={(e) => setFollowUpEdit({ ...followUpEdit, nextFollowUpDate: e.target.value })}
-                  className="w-full p-2 border rounded-lg bg-white font-semibold"
-                />
-              </div>
-              <div>
-                <label className="font-bold text-slate-700 block mb-0.5">Follow-Up Task</label>
-                <input
-                  type="text"
-                  value={followUpEdit.followUpTask}
-                  onChange={(e) => setFollowUpEdit({ ...followUpEdit, followUpTask: e.target.value })}
-                  className="w-full p-2 border rounded-lg bg-white"
-                />
-              </div>
-              <div>
-                <label className="font-bold text-slate-700 block mb-0.5">Process Going Ahead</label>
-                <input
-                  type="text"
-                  value={followUpEdit.processAhead}
-                  onChange={(e) => setFollowUpEdit({ ...followUpEdit, processAhead: e.target.value })}
-                  className="w-full p-2 border rounded-lg bg-white"
-                />
-              </div>
-              <button type="submit" className="w-full py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg font-bold">
-                Save Follow-Up & Log to History
-              </button>
-            </form>
-
-            <div className="space-y-2.5">
-              <div className="font-extrabold text-slate-900 flex items-center gap-1.5">
-                <History className="w-4 h-4 text-blue-700" /> Complete Department & Task History
-              </div>
-              <div className="space-y-2 border-l-2 border-blue-200 pl-3 ml-1">
-                {(selectedDealDrawer.history || []).map((h, idx) => (
-                  <div key={idx} className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-                    <div className="flex justify-between font-bold">
-                      <span className="text-blue-700">{h.stage} ({h.dept})</span>
-                      <span className="text-slate-400">{h.time}</span>
-                    </div>
-                    <p className="text-slate-700">{h.note}</p>
-                  </div>
+      {/* Add Lead Form */}
+      {showAdd && (
+        <form onSubmit={handleCreate} className="bg-white p-5 rounded-2xl border-2 border-blue-200 shadow-sm grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label className="font-bold block mb-1">Client / Department *</label>
+            <input
+              required
+              type="text"
+              placeholder="e.g., Maharashtra Maritime Board"
+              value={form.company}
+              onChange={(e) => setForm({ ...form, company: e.target.value })}
+              className="w-full p-2 border rounded-xl bg-slate-50"
+            />
+          </div>
+          <div>
+            <label className="font-bold block mb-1">Project / Requirement *</label>
+            <input
+              required
+              type="text"
+              placeholder="e.g., Smart ID & Biometric Portal"
+              value={form.title}
+              onChange={(e) => setForm({ ...form, title: e.target.value })}
+              className="w-full p-2 border rounded-xl bg-slate-50"
+            />
+          </div>
+          <div>
+            <label className="font-bold block mb-1">Sector & State</label>
+            <div className="grid grid-cols-2 gap-2">
+              <select
+                value={form.sector}
+                onChange={(e) => setForm({ ...form, sector: e.target.value })}
+                className="p-2 border rounded-xl bg-slate-50 font-bold"
+              >
+                <option value="Government">Government</option>
+                <option value="Private">Private</option>
+              </select>
+              <select
+                value={form.state}
+                onChange={(e) => setForm({ ...form, state: e.target.value })}
+                className="p-2 border rounded-xl bg-slate-50 font-semibold"
+              >
+                {INDIAN_STATES.map((st) => (
+                  <option key={st} value={st}>{st}</option>
                 ))}
-              </div>
+              </select>
             </div>
           </div>
-        </div>
+          <div>
+            <label className="font-bold block mb-1">Deal Value (₹)</label>
+            <input
+              type="number"
+              value={form.value}
+              onChange={(e) => setForm({ ...form, value: e.target.value })}
+              className="w-full p-2 border rounded-xl font-extrabold text-blue-900"
+            />
+          </div>
+          <div>
+            <label className="font-bold block mb-1">Initial Stage</label>
+            <select
+              value={form.stage}
+              onChange={(e) => setForm({ ...form, stage: e.target.value })}
+              className="w-full p-2 border rounded-xl bg-slate-50 font-bold"
+            >
+              {CRM_PIPELINE_STAGES.map((st) => (
+                <option key={st} value={st}>{st}</option>
+              ))}
+            </select>
+          </div>
+          <div className="flex items-end gap-2">
+            <button type="submit" className="w-full py-2 bg-blue-700 text-white rounded-xl font-extrabold">
+              Save Lead
+            </button>
+          </div>
+        </form>
       )}
 
-      {/* Add Client Opportunity Modal */}
-      {newLeadOpen && (
-        <div className="fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
-          <form onSubmit={handleCreate} className="bg-white rounded-2xl max-w-md w-full p-5 space-y-3 text-xs shadow-xl">
-            <div className="flex justify-between items-center border-b pb-2">
-              <h3 className="text-sm font-extrabold">Add New Client Opportunity</h3>
-              <button type="button" onClick={() => setNewLeadOpen(false)}><X className="w-4 h-4" /></button>
-            </div>
-            <div><label className="font-bold block mb-1">Client Company</label><input required type="text" value={form.company} onChange={(e) => setForm({ ...form, company: e.target.value })} className="w-full p-2 border rounded-xl" /></div>
-            <div><label className="font-bold block mb-1">Project / Deal Name</label><input required type="text" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="w-full p-2 border rounded-xl" /></div>
-            <div className="grid grid-cols-2 gap-2.5">
-              <div><label className="font-bold block mb-1">Value (₹)</label><input type="number" value={form.value} onChange={(e) => setForm({ ...form, value: e.target.value })} className="w-full p-2 border rounded-xl font-bold" /></div>
-              <div>
-                <label className="font-bold block mb-1">Stage</label>
-                <select value={form.stage} onChange={(e) => setForm({ ...form, stage: e.target.value })} className="w-full p-2 border rounded-xl">
-                  {CRM_PIPELINE_STAGES.map((st) => <option key={st} value={st}>{st}</option>)}
-                </select>
-              </div>
-            </div>
-            <div><label className="font-bold block mb-1">Next Follow-Up Date</label><input type="text" value={form.nextFollowUpDate} onChange={(e) => setForm({ ...form, nextFollowUpDate: e.target.value })} className="w-full p-2 border rounded-xl" /></div>
-            <div><label className="font-bold block mb-1">Follow-Up Task</label><input type="text" value={form.followUpTask} onChange={(e) => setForm({ ...form, followUpTask: e.target.value })} className="w-full p-2 border rounded-xl" /></div>
-            <div><label className="font-bold block mb-1">Process Ahead</label><input type="text" value={form.processAhead} onChange={(e) => setForm({ ...form, processAhead: e.target.value })} className="w-full p-2 border rounded-xl" /></div>
-            <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={() => setNewLeadOpen(false)} className="px-3 py-1.5 border rounded-xl">Cancel</button>
-              <button type="submit" className="px-4 py-1.5 bg-blue-700 text-white rounded-xl font-bold">Add Client</button>
-            </div>
-          </form>
-        </div>
-      )}
+      {/* Clean Pipeline Table */}
+      <div className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-2xs overflow-x-auto">
+        <table className="w-full text-left">
+          <thead>
+            <tr className="bg-slate-50 text-slate-500 border-b border-slate-200">
+              <th className="p-3">Client & Project</th>
+              <th className="p-3">Sector & State</th>
+              <th className="p-3">Stage</th>
+              <th className="p-3">Value</th>
+              <th className="p-3">Next Follow-Up</th>
+              <th className="p-3 text-right">Follow-Up & Stage</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {filtered.map((d) => {
+              const isSent = Boolean(sentIds[d.id]);
+              return (
+                <tr key={d.id} className="hover:bg-slate-50">
+                  <td className="p-3">
+                    <div className="font-bold text-slate-900">{d.company}</div>
+                    <div className="text-[11px] text-slate-500">{d.title}</div>
+                  </td>
+                  <td className="p-3 whitespace-nowrap">
+                    <span
+                      className={`px-2.5 py-0.5 rounded-full font-extrabold text-[10px] ${
+                        d.sector === 'Government'
+                          ? 'bg-indigo-100 text-indigo-800'
+                          : 'bg-emerald-100 text-emerald-800'
+                      }`}
+                    >
+                      {d.sector || 'Private'}
+                    </span>
+                    <span className="ml-1.5 font-semibold text-slate-600">{d.state || 'Maharashtra'}</span>
+                  </td>
+                  <td className="p-3 whitespace-nowrap">
+                    <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-800 border border-blue-200 font-extrabold text-[10px]">
+                      {d.stage}
+                    </span>
+                  </td>
+                  <td className="p-3 font-extrabold whitespace-nowrap">
+                    ₹{Number(d.value).toLocaleString('en-IN')}
+                  </td>
+                  <td className="p-3">
+                    <div className="font-semibold text-slate-700">{d.followUpTask}</div>
+                    <div className="text-[10px] text-slate-400">{d.nextFollowUpDate}</div>
+                  </td>
+                  <td className="p-3 text-right whitespace-nowrap space-x-1.5">
+                    {isSent && (
+                      <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-extrabold text-[10px] inline-flex items-center gap-0.5">
+                        <Check className="w-3 h-3" /> Sent
+                      </span>
+                    )}
+                    <button
+                      onClick={() => sendClientFollowUp(d, 'whatsapp')}
+                      className="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-lg font-bold inline-flex items-center gap-1"
+                    >
+                      <MessageCircle className="w-3.5 h-3.5" /> WhatsApp
+                    </button>
+                    <button
+                      onClick={() => sendClientFollowUp(d, 'gmail')}
+                      className="px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 rounded-lg font-bold inline-flex items-center gap-1"
+                    >
+                      <Mail className="w-3.5 h-3.5" /> Gmail
+                    </button>
+                    {d.stage !== 'Closed' && (
+                      <button
+                        onClick={() => advanceDealStage(d.id, 1)}
+                        className="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 text-white rounded-lg font-bold inline-flex items-center gap-1"
+                      >
+                        Next <ArrowRight className="w-3 h-3" />
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
